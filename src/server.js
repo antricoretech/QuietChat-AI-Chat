@@ -15,6 +15,13 @@ import { getOrCreateWallet, topupCoins } from './coinWallet.js';
 import { handleChatStream } from './chatRoute.js';
 import { checkAllProviders, setActiveProvider } from './providerRegistry.js';
 import { startTelegramBot, stopTelegramBot } from './telegramBot.js';
+import {
+  ADMIN_COOKIE_NAME,
+  ensureAdminBootstrap,
+  authenticateAdmin,
+  getAdminFromRequest,
+  revokeAdminSession,
+} from './adminAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,14 +36,36 @@ app.get('/admin', (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
 });
 
-function requireAdmin(req, res) {
+async function requireAdmin(req, res) {
+  const sessionAdmin = await getAdminFromRequest(req);
+  if (sessionAdmin) {
+    req.admin = sessionAdmin;
+    return true;
+  }
+
   const adminKey = req.headers['x-admin-key'];
   const expected = process.env.ADMIN_API_KEY || '1234';
-  if (!adminKey || adminKey !== expected) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return false;
+  if (adminKey && adminKey === expected) {
+    req.admin = { email: 'api-key', role: 'admin' };
+    return true;
   }
-  return true;
+
+  res.status(401).json({ error: 'Unauthorized' });
+  return false;
+}
+
+function buildCookieHeader(token, maxAgeSeconds) {
+  const parts = [
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (process.env.NODE_ENV === 'production') {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
 }
 
 // Track active SSE clients per userId for Redis Pub/Sub fanout
@@ -101,8 +130,36 @@ app.post('/api/providers/select', (req, res) => {
   res.json({ activeProviderId: selected });
 });
 
+app.post('/api/admin/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    const auth = await authenticateAdmin(email, password);
+    if (!auth) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+    res.setHeader('Set-Cookie', buildCookieHeader(auth.token, auth.maxAgeSeconds));
+    res.json({ ok: true, admin: auth.admin });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/logout', async (req, res) => {
+  await revokeAdminSession(req).catch(() => {});
+  res.setHeader('Set-Cookie', buildCookieHeader('', 0));
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/me', async (req, res) => {
+  const admin = await getAdminFromRequest(req);
+  if (!admin) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  res.json({ admin });
+});
+
 app.get('/api/admin/personas', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const personas = await listAllPersonas();
     res.json({ personas });
@@ -112,7 +169,7 @@ app.get('/api/admin/personas', async (req, res) => {
 });
 
 app.post('/api/admin/personas', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
 
   try {
     const saved = await upsertPersona(req.body);
@@ -123,7 +180,7 @@ app.post('/api/admin/personas', async (req, res) => {
 });
 
 app.delete('/api/admin/personas/:id', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const deleted = await deletePersona(req.params.id);
     if (!deleted) {
@@ -136,7 +193,7 @@ app.delete('/api/admin/personas/:id', async (req, res) => {
 });
 
 app.post('/api/admin/upload', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const { dataUrl } = req.body || {};
     const match = /^data:(image\/(png|jpeg|jpg|webp|gif|svg\+xml));base64,(.+)$/i.exec(
@@ -169,7 +226,7 @@ app.post('/api/admin/upload', async (req, res) => {
 });
 
 app.delete('/api/admin/upload', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const url = String(req.body?.url || '');
     if (!url.startsWith('/uploads/')) {
@@ -306,6 +363,9 @@ app.post('/api/mock-image', async (req, res) => {
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, () => {
   console.log(`[server] QuietChat API listening on http://127.0.0.1:${PORT}`);
+  ensureAdminBootstrap().catch((err) => {
+    console.error('[server] Admin bootstrap error:', err.message);
+  });
   startTelegramBot()
     .then((bot) => {
       if (!bot) {

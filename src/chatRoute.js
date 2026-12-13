@@ -344,8 +344,10 @@ export async function handleChatStream(req, res) {
 
   let headersSent = false;
   const abortController = new AbortController();
-  req.on('close', () => {
-    abortController.abort();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
   });
 
   try {

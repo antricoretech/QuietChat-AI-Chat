@@ -520,9 +520,10 @@
     </a>
 
     <div class="header-right">
-      <button class="btn btn-ghost" id="lockAdminBtn" type="button" title="Lock Admin Studio">
-        <i data-lucide="lock" style="width:14px;height:14px;"></i>
-        <span>Lock</span>
+      <span id="adminEmailBadge" style="font-size:0.8rem;color:var(--text-soft);"></span>
+      <button class="btn btn-ghost" id="lockAdminBtn" type="button" title="Sign Out">
+        <i data-lucide="log-out" style="width:14px;height:14px;"></i>
+        <span>Sign Out</span>
       </button>
       <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">
         <i data-lucide="external-link" style="width:14px;height:14px;"></i>
@@ -652,19 +653,29 @@
     <form class="gate-card" id="adminGateForm">
       <img src="/logo.jpg" alt="QuietChat" class="brand-logo" style="margin:0 auto;width:54px;height:54px;" />
       <h2>Admin Persona Studio</h2>
-      <p>Enter your <code>ADMIN_API_KEY</code> to manage companion profiles, bios, gallery photos, and credit rates.</p>
+      <p>Sign in with your admin email and password to manage companions, bios, gallery photos, and credit rates.</p>
+      <input
+        type="email"
+        class="key-input"
+        id="adminEmailInput"
+        style="width:100%;"
+        placeholder="admin@quietchat.local"
+        autocomplete="username"
+        required
+      />
       <input
         type="password"
         class="key-input"
-        id="adminKeyInput"
+        id="adminPasswordInput"
         style="width:100%;"
-        placeholder="Enter Admin API Key"
+        placeholder="Password"
         autocomplete="current-password"
+        required
       />
       <div class="gate-error" id="gateError"></div>
-      <button class="btn" type="submit" style="width:100%;padding:11px;">
-        <i data-lucide="unlock" style="width:15px;height:15px;"></i>
-        <span>Unlock Studio</span>
+      <button class="btn" id="loginSubmitBtn" type="submit" style="width:100%;padding:11px;">
+        <i data-lucide="log-in" style="width:15px;height:15px;"></i>
+        <span>Sign In</span>
       </button>
     </form>
   </div>
@@ -672,19 +683,18 @@
   <div class="toast-stack" id="toastStack"></div>
 
   <script>
-    const ADMIN_KEY_STORAGE = 'qc_admin_key';
     const adminGate = document.getElementById('adminGate');
     const adminGateForm = document.getElementById('adminGateForm');
-    const adminKeyInput = document.getElementById('adminKeyInput');
+    const adminEmailInput = document.getElementById('adminEmailInput');
+    const adminPasswordInput = document.getElementById('adminPasswordInput');
+    const adminEmailBadge = document.getElementById('adminEmailBadge');
     const gateError = document.getElementById('gateError');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
     const lockAdminBtn = document.getElementById('lockAdminBtn');
-
-    let currentAdminKey = sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
 
     function getAdminHeaders() {
       return {
         'Content-Type': 'application/json',
-        'x-admin-key': currentAdminKey,
       };
     }
 
@@ -946,18 +956,15 @@
     }
 
     async function loadPersonas() {
-      if (!currentAdminKey) {
-        adminGate.classList.remove('hidden');
-        return;
-      }
       try {
-        const res = await fetch('/api/admin/personas', { headers: getAdminHeaders() });
+        const res = await fetch('/api/admin/personas', {
+          headers: getAdminHeaders(),
+          credentials: 'same-origin',
+        });
         const data = await res.json();
         if (res.status === 401) {
-          sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-          currentAdminKey = '';
           adminGate.classList.remove('hidden');
-          gateError.textContent = 'Invalid Admin API Key.';
+          adminEmailBadge.textContent = '';
           return;
         }
         if (!res.ok) throw new Error(data.error || 'Failed to load personas');
@@ -976,22 +983,60 @@
       }
     }
 
+    async function checkAuthAndBoot() {
+      try {
+        const res = await fetch('/api/admin/me', { credentials: 'same-origin' });
+        if (!res.ok) {
+          adminGate.classList.remove('hidden');
+          return;
+        }
+        const data = await res.json();
+        adminEmailBadge.textContent = data.admin?.email || '';
+        adminGate.classList.add('hidden');
+        await loadPersonas();
+      } catch {
+        adminGate.classList.remove('hidden');
+      }
+    }
+
     adminGateForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const key = adminKeyInput.value.trim();
-      if (!key) {
-        gateError.textContent = 'Please enter your Admin API Key.';
+      const email = adminEmailInput.value.trim();
+      const password = adminPasswordInput.value;
+      if (!email || !password) {
+        gateError.textContent = 'Please enter both email and password.';
         return;
       }
-      currentAdminKey = key;
-      sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
-      await loadPersonas();
+
+      loginSubmitBtn.disabled = true;
+      gateError.textContent = '';
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          gateError.textContent = data.error || 'Invalid email or password.';
+          return;
+        }
+        adminEmailBadge.textContent = data.admin?.email || email;
+        adminPasswordInput.value = '';
+        adminGate.classList.add('hidden');
+        await loadPersonas();
+      } catch (err) {
+        gateError.textContent = err.message || 'Sign in failed.';
+      } finally {
+        loginSubmitBtn.disabled = false;
+      }
     });
 
-    lockAdminBtn.addEventListener('click', () => {
-      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-      currentAdminKey = '';
-      adminKeyInput.value = '';
+    lockAdminBtn.addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      adminEmailBadge.textContent = '';
+      adminPasswordInput.value = '';
       gateError.textContent = '';
       adminGate.classList.remove('hidden');
     });
@@ -1069,7 +1114,7 @@
 
     refreshIcons();
     renderGallerySlots();
-    loadPersonas();
+    checkAuthAndBoot();
   </script>
 </body>
 </html>

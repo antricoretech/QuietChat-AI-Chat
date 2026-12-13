@@ -135,7 +135,9 @@ npm run bot
 | `UNCENSORED_LLM_MODEL` | Primary chat model ID | `Qwen/Qwen4-35B-A3B` |
 | `IMAGE_PROVIDER_MODE` | `mock` \| `free_test` \| `production` | `free_test` |
 | `UNCENSORED_IMAGE_API_URL` | Image generation API endpoint | `http://127.0.0.1:3000/api/mock-image` |
-| `ADMIN_API_KEY` | Password to unlock `/admin` Persona Studio | `1234` |
+| `ADMIN_API_KEY` | API key for programmatic admin calls | `1234` |
+| `ADMIN_EMAIL` | Default admin login email for `/admin` | `admin@quietchat.local` |
+| `ADMIN_PASSWORD` | Default admin login password for `/admin` | `1234` |
 | `TELEGRAM_BOT_TOKEN` | Bot token from `@BotFather` | — |
 | `TELEGRAM_BOT_ENABLED` | Auto-start Telegram bot inside `src/server.js` | `true` |
 
@@ -157,7 +159,7 @@ npm run bot
 ## Admin Persona Studio (`/admin`)
 
 1. Open `http://127.0.0.1:3000/admin`.
-2. Unlock with your `ADMIN_API_KEY` (configured in `.env`).
+2. Sign in with your admin email and password (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, default `admin@quietchat.local` / `1234`).
 3. From the Studio you can:
    - Create, edit, or delete companions.
    - Upload, replace, or remove the **Profile Image**.

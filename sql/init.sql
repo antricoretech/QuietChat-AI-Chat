@@ -62,3 +62,11 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_user_persona
 
 CREATE INDEX IF NOT EXISTS idx_coin_transactions_user
   ON coin_transactions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'admin',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
