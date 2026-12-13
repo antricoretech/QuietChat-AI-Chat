@@ -1,0 +1,22 @@
+{
+  "name": "quietchat-local",
+  "version": "1.0.0",
+  "description": "QuietChat local-first full-stack AI companion chat & image generation app",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "bot": "node src/telegramBot.js",
+    "seed": "node scripts/seedPersonas.js",
+    "verify": "node scripts/verifyLocal.js"
+  },
+  "dependencies": {
+    "bullmq": "^5.45.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "grammy": "^1.48.0",
+    "ioredis": "^5.5.0",
+    "openai": "^4.86.1",
+    "pg": "^8.13.3"
+  }
+}

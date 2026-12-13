@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuietChat — Private AI Companions</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #111216;
+      --bg-elevated: #18191e;
+      --surface: rgba(24, 26, 33, 0.84);
+      --surface-solid: #18191e;
+      --surface-2: rgba(32, 35, 44, 0.9);
+      --surface-hover: rgba(42, 46, 58, 0.96);
+      --border: rgba(245, 211, 71, 0.14);
+      --border-strong: rgba(245, 211, 71, 0.38);
+      --accent: #e4b838;
+      --accent-bright: #fae066;
+      --accent-rose: #be8c1e;
+      --accent-plum: #3b3016;
+      --text: #ffffff;
+      --text-soft: #cfd3dc;
+      --muted: #8b91a0;
+      --online: #34d399;
+      --danger: #fb7185;
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 50% at 15% -10%, rgba(228, 184, 56, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 90% 10%, rgba(250, 224, 102, 0.09), transparent 60%),
+        radial-gradient(ellipse 50% 50% at 50% 100%, rgba(32, 35, 44, 0.65), transparent 70%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle noise texture overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 212, 168, 0.16); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(244, 212, 168, 0.3); }
+
+    /* Top Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(10, 9, 14, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid rgba(250, 224, 102, 0.35);
+      box-shadow: 0 0 18px rgba(228, 184, 56, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+
+    .brand-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+    }
+
+    .brand-name-gold {
+      background: linear-gradient(135deg, #fae066 0%, #e4b838 60%, #be8c1e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .provider-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px 4px 12px;
+    }
+
+    .provider-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--online);
+      box-shadow: 0 0 8px var(--online);
+      flex-shrink: 0;
+    }
+
+    .provider-dot.offline {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .provider-select {
+      background: transparent;
+      color: var(--text-soft);
+      border: none;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      max-width: 155px;
+    }
+    .provider-select option {
+      background: var(--surface-solid);
+      color: var(--text);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-soft);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--accent-bright);
+      background: var(--surface-hover);
+    }
+    .icon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .icon-btn.sm {
+      width: 26px;
+      height: 26px;
+      border: none;
+      background: transparent;
+    }
+
+    .coin-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, rgba(229, 184, 123, 0.14), rgba(217, 124, 140, 0.1));
+      border: 1px solid rgba(229, 184, 123, 0.35);
+      color: var(--accent-bright);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      letter-spacing: 0.2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 55%, #c98a5b 100%);
+      color: #160f0c;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+      box-shadow: 0 6px 20px rgba(229, 184, 123, 0.22);
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(229, 184, 123, 0.32);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+      box-shadow: none;
+    }
+
+    .btn-danger-ghost {
+      background: rgba(251, 113, 133, 0.08);
+      color: var(--danger);
+      border: 1px solid rgba(251, 113, 133, 0.22);
+      box-shadow: none;
+    }
+    .btn-danger-ghost:hover {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.4);
+      box-shadow: none;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 24px 24px 40px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Hero + Filters */
+    .discover-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px;
+      padding: 24px 26px;
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(125deg, rgba(228, 184, 56, 0.14) 0%, rgba(24, 26, 33, 0.9) 55%, rgba(250, 224, 102, 0.08) 100%);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero-copy h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 6px;
+      color: #fff8ef;
+    }
+
+    .hero-copy h1 em {
+      font-style: italic;
+      color: var(--accent-bright);
+    }
+
+    .hero-copy p {
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    .discover-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box i, .search-box svg {
+      position: absolute;
+      left: 13px;
+      color: var(--muted);
+      pointer-events: none;
+      width: 15px;
+      height: 15px;
+    }
+
+    .search-box input {
+      background: rgba(10, 9, 14, 0.68);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px 9px 36px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.18s ease, width 0.2s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      width: 250px;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      background: rgba(16, 14, 22, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, rgba(229, 184, 123, 0.22), rgba(217, 124, 140, 0.18));
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    /* Persona Grid */
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .persona-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(16px);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+      cursor: pointer;
+    }
+
+    .persona-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(244, 212, 168, 0.45);
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.52), 0 0 28px rgba(229, 184, 123, 0.1);
+    }
+
+    .card-media {
+      position: relative;
+      aspect-ratio: 4 / 4.2;
+      background: #14111b;
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .persona-card:hover .card-media img {
+      transform: scale(1.05);
+    }
+
+    .card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 7, 11, 0.12) 0%, transparent 42%, rgba(12, 10, 17, 0.94) 100%);
+      pointer-events: none;
+    }
+
+    .card-top-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .online-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(10, 9, 14, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--online);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.6px;
+    }
+
+    .online-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--online);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .lang-badge {
+      background: rgba(10, 9, 14, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--accent-bright);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-overlay-title {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 2;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #fff9f2;
+      line-height: 1.1;
+    }
+
+    .card-rate {
+      font-size: 0.72rem;
+      color: var(--accent-bright);
+      background: rgba(14, 12, 19, 0.78);
+      border: 1px solid rgba(244, 212, 168, 0.22);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-bio {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      line-height: 1.42;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 2px;
+    }
+
+    .card-footer .btn {
+      width: 100%;
+      padding: 10px 16px;
+    }
+
+    /* Empty & Skeleton states */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--muted);
+    }
+
+    /* Chat Studio Layout */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      height: calc(100vh - 108px);
+      min-height: 540px;
+    }
+
+    .profile-rail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(18px);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .rail-portrait {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #120f18;
+    }
+
+    .rail-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .rail-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #fff8ef;
+      line-height: 1.1;
+    }
+
+    .rail-meta {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    .rail-bio {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+      background: rgba(14, 12, 20, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .rail-section-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .rail-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .rail-thumb {
+      aspect-ratio: 4 / 5;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .rail-thumb:hover {
+      transform: scale(1.03);
+      border-color: var(--accent);
+    }
+    .rail-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .chat-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      background: rgba(28, 24, 38, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-persona-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .chat-avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .chat-avatar-wrap img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--accent);
+      display: block;
+    }
+
+    .chat-avatar-dot {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--online);
+      border: 2px solid #1c1826;
+    }
+
+    .chat-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-rate {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .chat-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-welcome {
+      margin: auto;
+      text-align: center;
+      max-width: 380px;
+      padding: 24px 18px;
+      color: var(--text-soft);
+    }
+
+    .chat-welcome h3 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.55rem;
+      color: var(--accent-bright);
+      margin-bottom: 6px;
+    }
+
+    .chat-welcome p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 9px;
+      animation: msgIn 0.2s ease-out;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .msg-row.assistant {
+      justify-content: flex-start;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .bubble {
+      max-width: min(74%, 560px);
+      padding: 11px 15px;
+      border-radius: 18px;
+      line-height: 1.48;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bubble.user {
+      background: linear-gradient(135deg, #fae066 0%, #e4b838 60%, #be8c1e 100%);
+      color: #14120a;
+      font-weight: 600;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 8px 22px rgba(228, 184, 56, 0.2);
+    }
+
+    .bubble.assistant {
+      background: rgba(34, 29, 46, 0.92);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 5px;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      opacity: 0.4;
+      animation: qcBounce 1.1s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes qcBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .photo-card {
+      align-self: flex-start;
+      margin-left: 37px;
+      background: rgba(28, 24, 38, 0.92);
+      border: 1px solid rgba(244, 212, 168, 0.32);
+      border-radius: 16px;
+      padding: 7px;
+      max-width: 280px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      animation: msgIn 0.25s ease-out;
+    }
+
+    .photo-card img {
+      width: 100%;
+      border-radius: 11px;
+      display: block;
+      cursor: zoom-in;
+      transition: opacity 0.16s ease;
+    }
+
+    .photo-card img:hover { opacity: 0.94; }
+
+    .photo-pending {
+      padding: 28px 22px;
+      text-align: center;
+      color: var(--accent-bright);
+      font-size: 0.83rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(110deg, rgba(255,255,255,0.02) 30%, rgba(244,212,168,0.08) 50%, rgba(255,255,255,0.02) 70%);
+      background-size: 200% 100%;
+      animation: shimmer 1.8s infinite linear;
+      border-radius: 11px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Quick Prompts */
+    .quick-prompts {
+      display: flex;
+      gap: 8px;
+      padding: 0 18px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-prompts::-webkit-scrollbar { display: none; }
+
+    .prompt-chip {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent-bright);
+      background: rgba(229, 184, 123, 0.1);
+    }
+
+    .chat-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(20, 17, 28, 0.88);
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      background: rgba(10, 9, 14, 0.78);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .chat-input-bar input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 5, 9, 0.84);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      max-width: 430px;
+      width: 100%;
+      background: linear-gradient(160deg, #1b1724 0%, #110f17 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 28px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-icon {
+      width: 50px;
+      height: 50px;
+      margin: 0 auto;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(229, 184, 123, 0.2), rgba(217, 124, 140, 0.2));
+      border: 1px solid rgba(229, 184, 123, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent-bright);
+    }
+
+    .modal-card h2 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      color: #fff8ef;
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+
+    .modal-card p {
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    /* Lightbox */
+    .lightbox-content {
+      position: relative;
+      max-width: 92vw;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lightbox-content img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(24, 20, 32, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(12px);
+      animation: msgIn 0.2s ease-out;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .chat-layout {
+        grid-template-columns: 1fr;
+        height: calc(100vh - 96px);
+      }
+      .profile-rail {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 10px 14px;
+      }
+      .brand-sub, .provider-wrap {
+        display: none;
+      }
+      main {
+        padding: 14px 12px 24px;
+      }
+      .discover-hero {
+        padding: 18px 16px;
+      }
+      .search-box, .search-box input, .search-box input:focus {
+        width: 100%;
+      }
+      .discover-controls {
+        width: 100%;
+      }
+      .persona-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+      .card-name {
+        font-size: 1.25rem;
+      }
+      .chat-layout {
+        height: calc(100vh - 82px);
+      }
+      .bubble {
+        max-width: 84%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="brandHomeBtn" title="Back to Companions">
+      <img src="/logo.jpg" alt="QuietChat" class="brand-logo" />
+      <div class="brand-text">
+        <span class="brand-name">Quiet<span class="brand-name-gold">Chat</span></span>
+        <span class="brand-sub">Private Companion Studio</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="provider-wrap" title="Active AI Provider">
+        <span class="provider-dot" id="providerDot"></span>
+        <select class="provider-select" id="providerSelect" title="Working API Providers">
+          <option value="">Checking APIs...</option>
+        </select>
+        <button class="icon-btn sm" id="checkProvidersBtn" type="button" title="Refresh API status">
+          <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+        </button>
+      </div>
+
+      <div class="coin-pill" id="coinBalancePill">
+        <i data-lucide="coins" style="width:15px;height:15px;"></i>
+        <span id="coinBalanceValue">--</span>
+      </div>
+
+      <button class="btn" id="topupBtn" type="button">
+        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+        <span>100 Credits</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Companion Discovery View -->
+    <section id="gridView">
+      <div class="discover-hero">
+        <div class="hero-copy">
+          <h1>Meet your <em>private</em> evening companion</h1>
+          <p>Unfiltered conversations, persistent memory, and instant portraits—synced seamlessly across web &amp; Telegram.</p>
+        </div>
+
+        <div class="discover-controls">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="text" id="searchInput" placeholder="Search name or vibe..." autocomplete="off" />
+          </div>
+          <div class="filter-pills" id="filterPills">
+            <button class="filter-pill active" data-filter="all" type="button">All</button>
+            <button class="filter-pill" data-filter="Hinglish" type="button">Hinglish</button>
+            <button class="filter-pill" data-filter="English" type="button">English</button>
+            <button class="filter-pill" data-filter="online" type="button">Online</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="persona-grid" id="personaGrid"></div>
+    </section>
+
+    <!-- Chat Studio View -->
+    <section id="chatView" class="hidden">
+      <div class="chat-layout">
+        <aside class="profile-rail">
+          <div class="rail-portrait">
+            <img id="railAvatar" src="" alt="" />
+          </div>
+          <div>
+            <div class="rail-name" id="railName"></div>
+            <div class="rail-meta" id="railMeta"></div>
+          </div>
+          <div class="rail-bio hidden" id="railBio"></div>
+          <div>
+            <div class="rail-section-label">Personality</div>
+            <div class="tags" id="railTags"></div>
+          </div>
+          <div id="railGalleryWrap" class="hidden">
+            <div class="rail-section-label">Gallery</div>
+            <div class="rail-gallery" id="railGallery"></div>
+          </div>
+        </aside>
+
+        <div class="chat-shell">
+          <div class="chat-header">
+            <div class="chat-persona-info">
+              <button class="icon-btn" id="backBtn" type="button" title="Back to Companions">
+                <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+              </button>
+              <div class="chat-avatar-wrap">
+                <img id="chatAvatar" src="" alt="" />
+                <span class="chat-avatar-dot"></span>
+              </div>
+              <div style="min-width:0;">
+                <div class="chat-title" id="chatPersonaName"></div>
+                <div class="chat-rate" id="chatPersonaRate"></div>
+              </div>
+            </div>
+
+            <div class="chat-header-actions">
+              <span class="tag" id="chatPersonaLang"></span>
+              <button class="btn btn-danger-ghost" id="clearChatBtn" type="button" style="padding:7px 12px;font-size:0.78rem;">
+                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <div class="quick-prompts" id="quickPrompts"></div>
+
+          <form class="chat-input-bar" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              placeholder="Write a message or ask for a photo..."
+              autocomplete="off"
+            />
+            <button class="btn" type="submit" id="sendBtn" style="padding:10px 18px;">
+              <span>Send</span>
+              <i data-lucide="send" style="width:14px;height:14px;"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 18+ Age Gate -->
+  <div class="modal-backdrop hidden" id="ageGateModal">
+    <div class="modal-card">
+      <div class="modal-icon">
+        <i data-lucide="shield-check" style="width:24px;height:24px;"></i>
+      </div>
+      <h2>18+ Adult Experience</h2>
+      <p>QuietChat features private, consensual adult AI companion conversations. Please confirm you are at least 18 years old to enter.</p>
+      <button class="btn" id="confirmAgeBtn" type="button" style="width:100%;padding:12px;">
+        I am 18+ — Enter QuietChat
+      </button>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox -->
+  <div class="modal-backdrop hidden" id="lightboxModal">
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="Preview" />
+      <button class="btn btn-ghost" id="closeLightboxBtn" type="button">
+        <i data-lucide="x" style="width:15px;height:15px;"></i>
+        <span>Close</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    const USER_ID = localStorage.getItem('qc_user_id') || (() => {
+      const id = 'local-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('qc_user_id', id);
+      return id;
+    })();
+
+    let allPersonas = [];
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let activePersona = null;
+    let activeProviderId = null;
+    let eventSource = null;
+
+    const coinBalanceValue = document.getElementById('coinBalanceValue');
+    const providerSelect = document.getElementById('providerSelect');
+    const providerDot = document.getElementById('providerDot');
+    const checkProvidersBtn = document.getElementById('checkProvidersBtn');
+    const topupBtn = document.getElementById('topupBtn');
+    const gridView = document.getElementById('gridView');
+    const chatView = document.getElementById('chatView');
+    const personaGrid = document.getElementById('personaGrid');
+    const searchInput = document.getElementById('searchInput');
+    const filterPills = document.getElementById('filterPills');
+    const brandHomeBtn = document.getElementById('brandHomeBtn');
+    const backBtn = document.getElementById('backBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const ageGateModal = document.getElementById('ageGateModal');
+    const confirmAgeBtn = document.getElementById('confirmAgeBtn');
+    const lightboxModal = document.getElementById('lightboxModal');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+    const chatMessages = document.getElementById('chatMessages');
+    const quickPrompts = document.getElementById('quickPrompts');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const toastStack = document.getElementById('toastStack');
+
+    function refreshIcons() {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showToast(message) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = message;
+      toastStack.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function setBalance(balance) {
+      coinBalanceValue.textContent = `${balance} credits`;
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxModal.classList.remove('hidden');
+    }
+
+    closeLightboxBtn.addEventListener('click', () => lightboxModal.classList.add('hidden'));
+    lightboxModal.addEventListener('click', (e) => {
+      if (e.target === lightboxModal) lightboxModal.classList.add('hidden');
+    });
+
+    async function loadProviders() {
+      providerSelect.disabled = true;
+      checkProvidersBtn.disabled = true;
+      providerSelect.innerHTML = '<option value="">Checking APIs...</option>';
+      try {
+        const res = await fetch('/api/providers');
+        const data = await res.json();
+        const working = (data.providers || []).filter((p) => p.ok);
+        const failed = (data.providers || []).filter((p) => !p.ok);
+
+        providerSelect.innerHTML = '';
+        if (working.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No working API';
+          providerSelect.appendChild(opt);
+          activeProviderId = null;
+          providerDot.classList.add('offline');
+        } else {
+          for (const p of working) {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.label;
+            providerSelect.appendChild(opt);
+          }
+          activeProviderId = data.activeProviderId || working[0].id;
+          providerSelect.value = activeProviderId;
+          providerDot.classList.remove('offline');
+        }
+
+        providerSelect.title = failed.length
+          ? `Unavailable: ${failed.map((f) => `${f.id} (${f.error})`).join(' | ')}`
+          : 'All configured providers are working';
+      } catch {
+        providerSelect.innerHTML = '<option value="">Check failed</option>';
+        providerDot.classList.add('offline');
+      } finally {
+        providerSelect.disabled = false;
+        checkProvidersBtn.disabled = false;
+      }
+    }
+
+    providerSelect.addEventListener('change', async () => {
+      const selected = providerSelect.value;
+      if (!selected) return;
+      activeProviderId = selected;
+      await fetch('/api/providers/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerId: selected }),
+      });
+      showToast(`Switched AI provider to ${selected}`);
+    });
+
+    checkProvidersBtn.addEventListener('click', loadProviders);
+
+    async function loadWallet() {
+      const res = await fetch(`/api/wallet/${USER_ID}`);
+      const data = await res.json();
+      if (data.wallet) setBalance(data.wallet.coin_balance);
+    }
+
+    topupBtn.addEventListener('click', async () => {
+      const res = await fetch(`/api/wallet/${USER_ID}/topup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: 100 }),
+      });
+      const data = await res.json();
+      if (typeof data.coinBalance === 'number') {
+        setBalance(data.coinBalance);
+        showToast('+100 test credits added');
+      }
+    });
+
+    function connectEvents() {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource(`/api/events/${USER_ID}`);
+
+      eventSource.addEventListener('image_ready', (e) => {
+        const payload = JSON.parse(e.data);
+        const pendingEl = document.querySelector(`[data-job-id="${payload.jobId}"]`);
+        if (pendingEl) {
+          pendingEl.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = payload.imageUrl;
+          img.alt = 'Generated photo';
+          img.addEventListener('click', () => openLightbox(payload.imageUrl));
+          pendingEl.appendChild(img);
+        } else if (activePersona && activePersona.id === payload.personaId) {
+          appendPhotoCard(payload.imageUrl);
+        }
+        scrollToBottom();
+      });
+
+      eventSource.addEventListener('image_failed', (e) => {
+        const payload = JSON.parse(e.data);
+        const pendingEl = document.querySelector(`[data-job-id="${payload.jobId}"]`);
+        if (pendingEl) {
+          pendingEl.innerHTML = `<div class="photo-pending" style="color:var(--danger);animation:none;">Photo failed — credits refunded.</div>`;
+        }
+        loadWallet();
+      });
+    }
+
+    function scrollToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function cleanDisplayText(text) {
+      return String(text || '')
+        .split('||')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(' ');
+    }
+
+    function removeWelcomeIfPresent() {
+      const welcome = chatMessages.querySelector('.chat-welcome');
+      if (welcome) welcome.remove();
+    }
+
+    function appendBubble(role, text) {
+      removeWelcomeIfPresent();
+      const row = document.createElement('div');
+      row.className = `msg-row ${role}`;
+
+      if (role === 'assistant' && activePersona) {
+        const av = document.createElement('img');
+        av.className = 'msg-avatar';
+        av.src = activePersona.avatar_url;
+        av.alt = activePersona.name;
+        row.appendChild(av);
+      }
+
+      const div = document.createElement('div');
+      div.className = `bubble ${role}`;
+      div.textContent = role === 'assistant' ? cleanDisplayText(text) : text;
+      row.appendChild(div);
+
+      chatMessages.appendChild(row);
+      scrollToBottom();
+      return div;
+    }
+
+    function createTypingBubble() {
+      removeWelcomeIfPresent();
+      const row = document.createElement('div');
+      row.className = 'msg-row assistant';
+
+      if (activePersona) {
+        const av = document.createElement('img');
+        av.className = 'msg-avatar';
+        av.src = activePersona.avatar_url;
+        av.alt = activePersona.name;
+        row.appendChild(av);
+      }
+
+      const div = document.createElement('div');
+      div.className = 'bubble assistant';
+      div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+      row.appendChild(div);
+
+      chatMessages.appendChild(row);
+      scrollToBottom();
+      return { row, bubble: div };
+    }
+
+    function appendPhotoCard(imageUrl, jobId = null) {
+      removeWelcomeIfPresent();
+      const card = document.createElement('div');
+      card.className = 'photo-card';
+      if (jobId) card.dataset.jobId = jobId;
+
+      if (imageUrl) {
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = 'Companion photo';
+        img.addEventListener('click', () => openLightbox(imageUrl));
+        card.appendChild(img);
+      } else {
+        card.innerHTML = `
+          <div class="photo-pending">
+            <i data-lucide="camera" style="width:20px;height:20px;"></i>
+            <span>Capturing your photo...</span>
+          </div>`;
+        refreshIcons();
+      }
+      chatMessages.appendChild(card);
+      scrollToBottom();
+      return card;
+    }
+
+    function renderPersonas() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = allPersonas.filter((p) => {
+        if (activeFilter === 'Hinglish' && p.language_style !== 'Hinglish') return false;
+        if (activeFilter === 'English' && p.language_style !== 'English') return false;
+        if (activeFilter === 'online' && !p.is_online) return false;
+        if (q) {
+          const hay = [p.name, p.language_style, ...(p.personality_tags || [])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      personaGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No companions match your current filter.';
+        personaGrid.appendChild(empty);
+        return;
+      }
+
+      for (const p of filtered) {
+        const card = document.createElement('div');
+        card.className = 'persona-card';
+        card.innerHTML = `
+          <div class="card-media">
+            <img src="${p.avatar_url}" alt="${p.name}" loading="lazy" />
+            <div class="card-scrim"></div>
+            <div class="card-top-badges">
+              ${p.is_online ? '<span class="online-badge"><span class="online-pulse"></span>ONLINE</span>' : '<span></span>'}
+              <span class="lang-badge">${p.language_style}</span>
+            </div>
+            <div class="card-overlay-title">
+              <div class="card-name">${p.name}, ${p.age}</div>
+              <div class="card-rate">${p.coins_per_msg} cr / msg</div>
+            </div>
+          </div>
+          <div class="card-body">
+            ${p.bio ? `<div class="card-bio">${p.bio}</div>` : ''}
+            <div class="tags">
+              ${(p.personality_tags || []).map((t) => `<span class="tag">${t}</span>`).join('')}
+            </div>
+            <div class="card-footer">
+              <button class="btn" type="button">
+                <i data-lucide="message-circle-heart" style="width:15px;height:15px;"></i>
+                <span>Start Chatting</span>
+              </button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => openChat(p));
+        personaGrid.appendChild(card);
+      }
+
+      refreshIcons();
+    }
+
+    async function loadPersonas() {
+      const res = await fetch('/api/personas');
+      const data = await res.json();
+      allPersonas = data.personas || [];
+      renderPersonas();
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderPersonas();
+    });
+
+    filterPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      filterPills.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderPersonas();
+    });
+
+    function renderQuickPrompts(persona) {
+      const prompts = persona.language_style === 'Hinglish'
+        ? ['Hey, kya kar rahi ho?', 'Aaj ka mood kaisa hai?', 'Ek cute selfie bhejo na']
+        : ['Hey, how is your night going?', 'What are you up to right now?', 'Send me a cozy selfie'];
+
+      quickPrompts.innerHTML = '';
+      for (const text of prompts) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'prompt-chip';
+        chip.textContent = text;
+        chip.addEventListener('click', () => {
+          chatInput.value = text;
+          chatInput.focus();
+        });
+        quickPrompts.appendChild(chip);
+      }
+    }
+
+    async function openChat(persona) {
+      activePersona = persona;
+      gridView.classList.add('hidden');
+      chatView.classList.remove('hidden');
+
+      document.getElementById('chatAvatar').src = persona.avatar_url;
+      document.getElementById('chatPersonaName').textContent = `${persona.name}, ${persona.age}`;
+      document.getElementById('chatPersonaRate').textContent =
+        `${persona.coins_per_msg} credits/msg • ${persona.coins_per_image} credits/photo`;
+      document.getElementById('chatPersonaLang').textContent = persona.language_style;
+
+      document.getElementById('railAvatar').src = persona.avatar_url;
+      document.getElementById('railName').textContent = `${persona.name}, ${persona.age}`;
+      document.getElementById('railMeta').textContent =
+        `${persona.language_style} • ${persona.coins_per_msg} credits/msg`;
+      const railBio = document.getElementById('railBio');
+      if (persona.bio) {
+        railBio.textContent = persona.bio;
+        railBio.classList.remove('hidden');
+      } else {
+        railBio.classList.add('hidden');
+      }
+      document.getElementById('railTags').innerHTML = (persona.personality_tags || [])
+        .map((t) => `<span class="tag">${t}</span>`)
+        .join('');
+
+      const railGalleryWrap = document.getElementById('railGalleryWrap');
+      const railGallery = document.getElementById('railGallery');
+      const gallery = Array.isArray(persona.starter_gallery) ? persona.starter_gallery : [];
+      if (gallery.length > 0) {
+        railGalleryWrap.classList.remove('hidden');
+        railGallery.innerHTML = '';
+        for (const item of gallery.slice(0, 4)) {
+          const thumb = document.createElement('div');
+          thumb.className = 'rail-thumb';
+          thumb.innerHTML = `<img src="${item.url}" alt="${item.label || persona.name}" />`;
+          thumb.addEventListener('click', () => openLightbox(item.url));
+          railGallery.appendChild(thumb);
+        }
+      } else {
+        railGalleryWrap.classList.add('hidden');
+      }
+
+      renderQuickPrompts(persona);
+
+      chatMessages.innerHTML = '';
+      const res = await fetch(`/api/history/${USER_ID}/${persona.id}`);
+      const data = await res.json();
+      const messages = data.messages || [];
+
+      if (messages.length === 0) {
+        const welcome = document.createElement('div');
+        welcome.className = 'chat-welcome';
+        welcome.innerHTML = `
+          <h3>Say hi to ${persona.name}</h3>
+          <p>Start a private conversation or tap one of the quick prompts below.</p>
+        `;
+        chatMessages.appendChild(welcome);
+      } else {
+        for (const msg of messages) {
+          appendBubble(msg.role, msg.content);
+          if (msg.image_url) {
+            appendPhotoCard(msg.image_url, msg.image_job_id);
+          } else if (msg.image_job_id) {
+            appendPhotoCard(null, msg.image_job_id);
+          }
+        }
+      }
+      chatInput.focus();
+    }
+
+    function goHome() {
+      activePersona = null;
+      chatView.classList.add('hidden');
+      gridView.classList.remove('hidden');
+    }
+
+    backBtn.addEventListener('click', goHome);
+    brandHomeBtn.addEventListener('click', goHome);
+
+    clearChatBtn.addEventListener('click', async () => {
+      if (!activePersona) return;
+      clearChatBtn.disabled = true;
+      try {
+        await fetch(`/api/history/${USER_ID}/${activePersona.id}`, { method: 'DELETE' });
+        chatMessages.innerHTML = `
+          <div class="chat-welcome">
+            <h3>Fresh start with ${activePersona.name}</h3>
+            <p>Your previous chat and memory have been cleared.</p>
+          </div>
+        `;
+        showToast('Chat history cleared');
+      } finally {
+        clearChatBtn.disabled = false;
+      }
+    });
+
+    if (localStorage.getItem('qc_age_verified') !== 'true') {
+      ageGateModal.classList.remove('hidden');
+    }
+
+    confirmAgeBtn.addEventListener('click', () => {
+      localStorage.setItem('qc_age_verified', 'true');
+      ageGateModal.classList.add('hidden');
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activePersona) return;
+      const message = chatInput.value.trim();
+      if (!message) return;
+
+      chatInput.value = '';
+      sendBtn.disabled = true;
+      appendBubble('user', message);
+
+      const typing = createTypingBubble();
+      let fullText = '';
+
+      try {
+        const res = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: USER_ID,
+            personaId: activePersona.id,
+            message,
+            providerId: activeProviderId,
+          }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          typing.bubble.textContent =
+            err.error === 'INSUFFICIENT_COINS'
+              ? 'Not enough credits! Tap "+100 Credits" in the header to continue.'
+              : `Error: ${err.error || res.status}`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+
+          for (const part of parts) {
+            const lines = part.split('\n');
+            let eventType = 'message';
+            let dataStr = '';
+            for (const line of lines) {
+              if (line.startsWith('event:')) eventType = line.slice(6).trim();
+              if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const payload = JSON.parse(dataStr);
+
+            if (eventType === 'wallet' && typeof payload.coinBalance === 'number') {
+              setBalance(payload.coinBalance);
+            } else if (eventType === 'token') {
+              fullText += payload.token;
+              const preview = cleanDisplayText(fullText);
+              if (preview) {
+                typing.bubble.textContent = preview;
+              }
+              scrollToBottom();
+            } else if (eventType === 'image_instant') {
+              appendPhotoCard(payload.imageUrl);
+            } else if (eventType === 'image_queued') {
+              appendPhotoCard(null, payload.jobId);
+            } else if (eventType === 'done') {
+              typing.bubble.textContent = cleanDisplayText(payload.content || fullText);
+              scrollToBottom();
+            } else if (eventType === 'error') {
+              typing.bubble.textContent = `Error: ${payload.error || 'LLM stream failed'}`;
+              loadWallet();
+            }
+          }
+        }
+      } catch (err) {
+        typing.bubble.textContent = `Connection error: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    refreshIcons();
+    loadProviders();
+    loadWallet();
+    loadPersonas();
+    connectEvents();
+  </script>
+</body>
+</html>

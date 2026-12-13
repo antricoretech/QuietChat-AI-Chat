@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuietChat — Persona Studio</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #111216;
+      --surface: rgba(24, 26, 33, 0.84);
+      --surface-solid: #18191e;
+      --surface-2: rgba(32, 35, 44, 0.9);
+      --surface-hover: rgba(42, 46, 58, 0.96);
+      --border: rgba(245, 211, 71, 0.14);
+      --border-strong: rgba(245, 211, 71, 0.38);
+      --accent: #e4b838;
+      --accent-bright: #fae066;
+      --accent-rose: #be8c1e;
+      --text: #ffffff;
+      --text-soft: #cfd3dc;
+      --muted: #8b91a0;
+      --online: #34d399;
+      --danger: #fb7185;
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 50% at 15% -10%, rgba(228, 184, 56, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 90% 10%, rgba(250, 224, 102, 0.09), transparent 60%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(10, 9, 14, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid rgba(250, 224, 102, 0.35);
+      box-shadow: 0 0 18px rgba(228, 184, 56, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: block;
+      line-height: 1.05;
+    }
+
+    .brand-name-gold {
+      background: linear-gradient(135deg, #fae066 0%, #e4b838 60%, #be8c1e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .key-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-family: inherit;
+      width: 185px;
+      outline: none;
+    }
+    .key-input:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 55%, #c98a5b 100%);
+      color: #160f0c;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(251, 113, 133, 0.28);
+    }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.2); }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .sidebar {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 108px);
+      position: sticky;
+      top: 84px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent-bright);
+    }
+
+    .persona-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .persona-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(16, 14, 22, 0.65);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .persona-item:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .persona-item.active {
+      border-color: var(--accent);
+      background: rgba(229, 184, 123, 0.12);
+    }
+
+    .persona-item img {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      object-fit: cover;
+      background: #120f18;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .persona-item-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .persona-item-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .editor {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .editor-head h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.8rem;
+      color: #fff8ef;
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-bright);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .profile-upload-row {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 18px;
+      align-items: center;
+      background: rgba(14, 12, 20, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .avatar-preview {
+      width: 160px;
+      height: 160px;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: #120f18;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      background: rgba(10, 9, 14, 0.78);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .field input:read-only {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+    }
+
+    .toggles-row {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(14, 12, 20, 0.65);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* 3-Image Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .gallery-slot {
+      background: rgba(14, 12, 20, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gallery-thumb {
+      aspect-ratio: 4 / 5;
+      border-radius: 12px;
+      border: 1px dashed var(--border-strong);
+      background: #110e17;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .slot-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .slot-actions .btn {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(24, 20, 32, 0.95);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .admin-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 11, 15, 0.92);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .admin-gate.hidden { display: none !important; }
+
+    .gate-card {
+      max-width: 400px;
+      width: 100%;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .gate-card h2 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.7rem;
+      color: var(--accent-bright);
+    }
+
+    .gate-card p {
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .gate-error {
+      font-size: 0.8rem;
+      color: var(--danger);
+      min-height: 18px;
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .gallery-grid { grid-template-columns: 1fr; }
+      .profile-upload-row { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">
+      <img src="/logo.jpg" alt="QuietChat" class="brand-logo" />
+      <div>
+        <span class="brand-name">Quiet<span class="brand-name-gold">Chat</span></span>
+        <span class="brand-sub">Persona Studio</span>
+      </div>
+    </a>
+
+    <div class="header-right">
+      <button class="btn btn-ghost" id="lockAdminBtn" type="button" title="Lock Admin Studio">
+        <i data-lucide="lock" style="width:14px;height:14px;"></i>
+        <span>Lock</span>
+      </button>
+      <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">
+        <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+        <span>User App</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Companions</span>
+        <button class="btn" id="newPersonaBtn" type="button" style="padding:7px 12px;font-size:0.76rem;">
+          <i data-lucide="plus" style="width:13px;height:13px;"></i>
+          <span>New</span>
+        </button>
+      </div>
+      <div class="persona-list" id="personaList"></div>
+    </aside>
+
+    <section class="panel editor">
+      <div class="editor-head">
+        <h1 id="editorHeading">Create Companion</h1>
+        <div class="editor-actions">
+          <button class="btn btn-danger" id="deletePersonaBtn" type="button" style="display:none;">
+            <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+            <span>Delete Persona</span>
+          </button>
+          <button class="btn" id="savePersonaBtn" type="button">
+            <i data-lucide="save" style="width:14px;height:14px;"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Profile Image</div>
+        <div class="profile-upload-row">
+          <div class="avatar-preview" id="avatarPreview">No profile image</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="field">
+              <label for="avatarUrlInput">Profile Image URL or Uploaded Path</label>
+              <input type="text" id="avatarUrlInput" placeholder="/uploads/... or https://..." />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" />
+              <button class="btn" id="uploadAvatarBtn" type="button">
+                <i data-lucide="upload" style="width:14px;height:14px;"></i>
+                <span>Upload / Update Photo</span>
+              </button>
+              <button class="btn btn-danger" id="deleteAvatarBtn" type="button">
+                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                <span>Remove Photo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Identity, Bio &amp; Credits</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="personaName">Display Name</label>
+            <input type="text" id="personaName" placeholder="e.g. Meera" />
+          </div>
+          <div class="field">
+            <label for="personaId">Persona ID (slug)</label>
+            <input type="text" id="personaId" placeholder="e.g. meera" />
+          </div>
+          <div class="field">
+            <label for="personaAge">Age (18+)</label>
+            <input type="number" id="personaAge" min="18" max="99" value="24" />
+          </div>
+          <div class="field">
+            <label for="personaLang">Language Style</label>
+            <select id="personaLang">
+              <option value="Hinglish">Hinglish</option>
+              <option value="English">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="creditsPerMsg">Credits per Message</label>
+            <input type="number" id="creditsPerMsg" min="0" value="2" />
+          </div>
+          <div class="field">
+            <label for="creditsPerImage">Credits per Photo</label>
+            <input type="number" id="creditsPerImage" min="0" value="15" />
+          </div>
+          <div class="field full">
+            <label for="personaTags">Personality Tags (comma-separated)</label>
+            <input type="text" id="personaTags" placeholder="Caring, Romantic, Mature" />
+          </div>
+          <div class="field full">
+            <label for="personaBio">Bio (visible to users on companion cards &amp; chat profile)</label>
+            <textarea id="personaBio" placeholder="Write a short, engaging bio about this companion..."></textarea>
+          </div>
+          <div class="field full">
+            <label for="personaVisualDna">Visual DNA (used for generated photo consistency)</label>
+            <input type="text" id="personaVisualDna" placeholder="26yo Indian woman, long dark hair, warm fairy-light bedroom" />
+          </div>
+          <div class="field full">
+            <label for="personaSystemPrompt">AI System Prompt</label>
+            <textarea id="personaSystemPrompt" placeholder="Describe personality, tone, and roleplay style..."></textarea>
+          </div>
+        </div>
+        <div class="toggles-row" style="margin-top:12px;">
+          <label class="toggle-pill">
+            <input type="checkbox" id="personaOnline" checked />
+            <span>Show as Online</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="personaActive" checked />
+            <span>Active (visible to users)</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Gallery Images (Up to 3 Photos)</div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="admin-gate" id="adminGate">
+    <form class="gate-card" id="adminGateForm">
+      <img src="/logo.jpg" alt="QuietChat" class="brand-logo" style="margin:0 auto;width:54px;height:54px;" />
+      <h2>Admin Persona Studio</h2>
+      <p>Enter your <code>ADMIN_API_KEY</code> to manage companion profiles, bios, gallery photos, and credit rates.</p>
+      <input
+        type="password"
+        class="key-input"
+        id="adminKeyInput"
+        style="width:100%;"
+        placeholder="Enter Admin API Key"
+        autocomplete="current-password"
+      />
+      <div class="gate-error" id="gateError"></div>
+      <button class="btn" type="submit" style="width:100%;padding:11px;">
+        <i data-lucide="unlock" style="width:15px;height:15px;"></i>
+        <span>Unlock Studio</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    const ADMIN_KEY_STORAGE = 'qc_admin_key';
+    const adminGate = document.getElementById('adminGate');
+    const adminGateForm = document.getElementById('adminGateForm');
+    const adminKeyInput = document.getElementById('adminKeyInput');
+    const gateError = document.getElementById('gateError');
+    const lockAdminBtn = document.getElementById('lockAdminBtn');
+
+    let currentAdminKey = sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
+
+    function getAdminHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        'x-admin-key': currentAdminKey,
+      };
+    }
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.getElementById('toastStack').appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    let personas = [];
+    let editingExistingId = null;
+    let gallerySlots = [null, null, null];
+
+    const personaListEl = document.getElementById('personaList');
+    const editorHeading = document.getElementById('editorHeading');
+    const deletePersonaBtn = document.getElementById('deletePersonaBtn');
+    const savePersonaBtn = document.getElementById('savePersonaBtn');
+    const newPersonaBtn = document.getElementById('newPersonaBtn');
+
+    const avatarPreview = document.getElementById('avatarPreview');
+    const avatarUrlInput = document.getElementById('avatarUrlInput');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+    const deleteAvatarBtn = document.getElementById('deleteAvatarBtn');
+
+    const personaName = document.getElementById('personaName');
+    const personaId = document.getElementById('personaId');
+    const personaAge = document.getElementById('personaAge');
+    const personaLang = document.getElementById('personaLang');
+    const creditsPerMsg = document.getElementById('creditsPerMsg');
+    const creditsPerImage = document.getElementById('creditsPerImage');
+    const personaTags = document.getElementById('personaTags');
+    const personaBio = document.getElementById('personaBio');
+    const personaVisualDna = document.getElementById('personaVisualDna');
+    const personaSystemPrompt = document.getElementById('personaSystemPrompt');
+    const personaOnline = document.getElementById('personaOnline');
+    const personaActive = document.getElementById('personaActive');
+    const galleryGrid = document.getElementById('galleryGrid');
+
+    function refreshIcons() {
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImageFile(file) {
+      const dataUrl = await readFileAsDataUrl(file);
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ filename: file.name, dataUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      return data.url;
+    }
+
+    async function deleteUploadedUrl(url) {
+      if (!url || !url.startsWith('/uploads/')) return;
+      await fetch('/api/admin/upload', {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ url }),
+      }).catch(() => {});
+    }
+
+    function renderAvatarPreview() {
+      const url = avatarUrlInput.value.trim();
+      if (url) {
+        avatarPreview.innerHTML = `<img src="${url}" alt="Profile preview" />`;
+      } else {
+        avatarPreview.textContent = 'No profile image';
+      }
+    }
+
+    avatarUrlInput.addEventListener('input', renderAvatarPreview);
+
+    uploadAvatarBtn.addEventListener('click', () => avatarFileInput.click());
+    avatarFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const oldUrl = avatarUrlInput.value.trim();
+        const url = await uploadImageFile(file);
+        avatarUrlInput.value = url;
+        renderAvatarPreview();
+        if (oldUrl && oldUrl !== url) await deleteUploadedUrl(oldUrl);
+        showToast('Profile image uploaded');
+      } catch (err) {
+        showToast(`Upload error: ${err.message}`);
+      } finally {
+        avatarFileInput.value = '';
+      }
+    });
+
+    deleteAvatarBtn.addEventListener('click', async () => {
+      const oldUrl = avatarUrlInput.value.trim();
+      avatarUrlInput.value = '';
+      renderAvatarPreview();
+      await deleteUploadedUrl(oldUrl);
+      showToast('Profile image removed');
+    });
+
+    function renderGallerySlots() {
+      galleryGrid.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const item = gallerySlots[i];
+        const slot = document.createElement('div');
+        slot.className = 'gallery-slot';
+
+        const thumbHtml = item?.url
+          ? `<img src="${item.url}" alt="Gallery ${i + 1}" />`
+          : `<span>Slot ${i + 1}<br/>No image</span>`;
+
+        slot.innerHTML = `
+          <div class="gallery-thumb">${thumbHtml}</div>
+          <div class="field">
+            <label>Label</label>
+            <input type="text" class="slot-label" value="${item?.label || ''}" placeholder="e.g. Cozy Night Selfie" />
+          </div>
+          <div class="field">
+            <label>Tags (comma-separated)</label>
+            <input type="text" class="slot-tags" value="${Array.isArray(item?.tags) ? item.tags.join(', ') : ''}" placeholder="selfie, cozy, night" />
+          </div>
+          <input type="file" class="slot-file" accept="image/*" style="display:none;" />
+          <div class="slot-actions">
+            <button type="button" class="btn slot-upload-btn">
+              <i data-lucide="upload" style="width:13px;height:13px;"></i>
+              <span>${item?.url ? 'Update' : 'Add'}</span>
+            </button>
+            ${item?.url ? `
+              <button type="button" class="btn btn-danger slot-delete-btn">
+                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                <span>Delete</span>
+              </button>
+            ` : ''}
+          </div>
+        `;
+
+        const labelInput = slot.querySelector('.slot-label');
+        const tagsInput = slot.querySelector('.slot-tags');
+        const fileInput = slot.querySelector('.slot-file');
+        const uploadBtn = slot.querySelector('.slot-upload-btn');
+        const deleteBtn = slot.querySelector('.slot-delete-btn');
+
+        labelInput.addEventListener('input', () => {
+          if (!gallerySlots[i]) gallerySlots[i] = { url: '', label: '', summary: '', tags: [] };
+          gallerySlots[i].label = labelInput.value;
+          gallerySlots[i].summary = labelInput.value;
+        });
+
+        tagsInput.addEventListener('input', () => {
+          if (!gallerySlots[i]) gallerySlots[i] = { url: '', label: '', summary: '', tags: [] };
+          gallerySlots[i].tags = tagsInput.value.split(',').map((t) => t.trim()).filter(Boolean);
+        });
+
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const oldUrl = gallerySlots[i]?.url;
+            const url = await uploadImageFile(file);
+            gallerySlots[i] = {
+              url,
+              label: labelInput.value.trim() || `Gallery Photo ${i + 1}`,
+              summary: labelInput.value.trim() || `gallery photo ${i + 1}`,
+              tags: tagsInput.value.split(',').map((t) => t.trim()).filter(Boolean),
+            };
+            if (oldUrl && oldUrl !== url) await deleteUploadedUrl(oldUrl);
+            renderGallerySlots();
+            showToast(`Gallery photo ${i + 1} uploaded`);
+          } catch (err) {
+            showToast(`Upload error: ${err.message}`);
+          }
+        });
+
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', async () => {
+            const oldUrl = gallerySlots[i]?.url;
+            gallerySlots[i] = null;
+            await deleteUploadedUrl(oldUrl);
+            renderGallerySlots();
+            showToast(`Gallery photo ${i + 1} deleted`);
+          });
+        }
+
+        galleryGrid.appendChild(slot);
+      }
+      refreshIcons();
+    }
+
+    function populateEditor(p = null) {
+      editingExistingId = p ? p.id : null;
+      editorHeading.textContent = p ? `Edit ${p.name}` : 'Create New Companion';
+      deletePersonaBtn.style.display = p ? 'inline-flex' : 'none';
+
+      personaId.value = p?.id || '';
+      personaId.readOnly = Boolean(p);
+      personaName.value = p?.name || '';
+      personaAge.value = p?.age || 24;
+      personaLang.value = p?.language_style || 'Hinglish';
+      creditsPerMsg.value = p?.coins_per_msg ?? 2;
+      creditsPerImage.value = p?.coins_per_image ?? 15;
+      personaTags.value = (p?.personality_tags || []).join(', ');
+      personaBio.value = p?.bio || '';
+      personaVisualDna.value = p?.visual_dna || '';
+      personaSystemPrompt.value = p?.system_prompt || '';
+      personaOnline.checked = p ? Boolean(p.is_online) : true;
+      personaActive.checked = p ? Boolean(p.is_active) : true;
+
+      avatarUrlInput.value = p?.avatar_url || '';
+      renderAvatarPreview();
+
+      const existingGallery = Array.isArray(p?.starter_gallery) ? p.starter_gallery : [];
+      gallerySlots = [
+        existingGallery[0] || null,
+        existingGallery[1] || null,
+        existingGallery[2] || null,
+      ];
+      renderGallerySlots();
+      renderSidebar();
+    }
+
+    personaName.addEventListener('input', () => {
+      if (!editingExistingId) {
+        personaId.value = personaName.value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+      }
+    });
+
+    function renderSidebar() {
+      personaListEl.innerHTML = '';
+      for (const p of personas) {
+        const item = document.createElement('div');
+        item.className = `persona-item ${editingExistingId === p.id ? 'active' : ''}`;
+        item.innerHTML = `
+          <img src="${p.avatar_url || ''}" alt="${p.name}" />
+          <div style="min-width:0;">
+            <div class="persona-item-name">${p.name}</div>
+            <div class="persona-item-meta">${p.language_style} • ${p.coins_per_msg} cr/msg</div>
+          </div>
+        `;
+        item.addEventListener('click', () => populateEditor(p));
+        personaListEl.appendChild(item);
+      }
+    }
+
+    async function loadPersonas() {
+      if (!currentAdminKey) {
+        adminGate.classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch('/api/admin/personas', { headers: getAdminHeaders() });
+        const data = await res.json();
+        if (res.status === 401) {
+          sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+          currentAdminKey = '';
+          adminGate.classList.remove('hidden');
+          gateError.textContent = 'Invalid Admin API Key.';
+          return;
+        }
+        if (!res.ok) throw new Error(data.error || 'Failed to load personas');
+        adminGate.classList.add('hidden');
+        gateError.textContent = '';
+        personas = data.personas || [];
+        renderSidebar();
+        if (!editingExistingId && personas.length > 0) {
+          populateEditor(personas[0]);
+        } else if (editingExistingId) {
+          const updated = personas.find((x) => x.id === editingExistingId);
+          if (updated) populateEditor(updated);
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    adminGateForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = adminKeyInput.value.trim();
+      if (!key) {
+        gateError.textContent = 'Please enter your Admin API Key.';
+        return;
+      }
+      currentAdminKey = key;
+      sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+      await loadPersonas();
+    });
+
+    lockAdminBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+      currentAdminKey = '';
+      adminKeyInput.value = '';
+      gateError.textContent = '';
+      adminGate.classList.remove('hidden');
+    });
+
+    newPersonaBtn.addEventListener('click', () => populateEditor(null));
+
+    savePersonaBtn.addEventListener('click', async () => {
+      const id = personaId.value.trim();
+      const name = personaName.value.trim();
+      const avatarUrl = avatarUrlInput.value.trim();
+      if (!id || !name) {
+        showToast('Name and Persona ID are required');
+        return;
+      }
+      if (!avatarUrl) {
+        showToast('Please upload or provide a Profile Image');
+        return;
+      }
+
+      const payload = {
+        id,
+        name,
+        age: Math.max(18, Number(personaAge.value) || 24),
+        language_style: personaLang.value,
+        coins_per_msg: Math.max(0, Number(creditsPerMsg.value) || 0),
+        coins_per_image: Math.max(0, Number(creditsPerImage.value) || 0),
+        personality_tags: personaTags.value.split(',').map((t) => t.trim()).filter(Boolean),
+        bio: personaBio.value.trim(),
+        visual_dna: personaVisualDna.value.trim() || `${name}, natural portrait`,
+        system_prompt: personaSystemPrompt.value.trim() || `You are ${name}. Stay warm and engaging.`,
+        avatar_url: avatarUrl,
+        face_ref_url: avatarUrl,
+        starter_gallery: gallerySlots.filter((s) => s && s.url),
+        is_online: personaOnline.checked,
+        is_active: personaActive.checked,
+      };
+
+      savePersonaBtn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/personas', {
+          method: 'POST',
+          headers: getAdminHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Save failed');
+        editingExistingId = data.persona.id;
+        await loadPersonas();
+        showToast(`Saved ${data.persona.name}`);
+      } catch (err) {
+        showToast(`Save error: ${err.message}`);
+      } finally {
+        savePersonaBtn.disabled = false;
+      }
+    });
+
+    deletePersonaBtn.addEventListener('click', async () => {
+      if (!editingExistingId) return;
+      if (!confirm(`Delete persona "${editingExistingId}"?`)) return;
+      try {
+        const res = await fetch(`/api/admin/personas/${encodeURIComponent(editingExistingId)}`, {
+          method: 'DELETE',
+          headers: getAdminHeaders(),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Delete failed');
+        editingExistingId = null;
+        await loadPersonas();
+        if (personas.length === 0) populateEditor(null);
+        showToast('Persona deleted');
+      } catch (err) {
+        showToast(`Delete error: ${err.message}`);
+      }
+    });
+
+    refreshIcons();
+    renderGallerySlots();
+    loadPersonas();
+  </script>
+</body>
+</html>
