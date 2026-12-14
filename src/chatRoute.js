@@ -20,15 +20,15 @@ function sendSse(res, event, data) {
 function buildLanguageInstruction(languageStyle) {
   if (languageStyle === 'Hinglish') {
     return [
-      'LANGUAGE STYLE: Text naturally in simple, everyday Roman-script Hinglish like a real person on WhatsApp/Telegram (use consistent "tum"/"tu", avoid stiff formal "aap" or textbook Hindi). Mix simple Hindi with natural English words where normal.',
+      'LANGUAGE STYLE: Text naturally in simple, everyday Roman-script Hinglish like a real person on WhatsApp/Telegram (always use consistent "tum"/"tu", never formal "aap"/"dekhiye"/"karein" or stiff textbook Hindi). Mix simple Hindi with natural English words where normal.',
       'WORD QUALITY: Never use Devanagari script. Never invent fake, archaic, or awkward Hindi words, and never use harsh abusive slurs unless the user initiates them.',
-      'REPLY FORMAT: Send ONE cohesive, natural reply (1 to 3 short sentences max). Never use "||" or split into multiple messages. Stay directly grounded in what the user just said and keep physical/scene context consistent—no filler or preachy disclaimers.',
+      'REPLY FORMAT: Send ONE short, punchy WhatsApp/Telegram-style reply (1 to 2 short sentences max, under 22 words total, single line—NO multiple paragraphs or line breaks). Stay directly grounded in what the user just said and avoid awkward literal translations.',
     ].join('\n');
   }
 
   return [
     'LANGUAGE STYLE: Text in warm, natural, conversational English like a real person.',
-    'REPLY FORMAT: Send ONE cohesive, natural reply (1 to 3 short sentences max). Never use "||" or split into multiple messages. Stay directly grounded in what the user just said and keep physical/scene context consistent—no filler or preachy disclaimers.',
+    'REPLY FORMAT: Send ONE short, punchy WhatsApp/Telegram-style reply (1 to 2 short sentences max, under 22 words total, single line—NO multiple paragraphs or line breaks). Stay directly grounded in what the user just said and keep physical/scene context consistent.',
   ].join('\n');
 }
 
@@ -141,8 +141,8 @@ export async function runChatTurn({
 
     // Realistic random reading + typing delay for online replies (Web & Telegram)
     if (!skipUserInsert && !signal?.aborted) {
-      const minMs = Math.max(0, Number(process.env.ONLINE_REPLY_MIN_MS || 2500));
-      const maxMs = Math.max(minMs, Number(process.env.ONLINE_REPLY_MAX_MS || 6500));
+      const minMs = Math.max(0, Number(process.env.ONLINE_REPLY_MIN_MS || 5000));
+      const maxMs = Math.max(minMs, Number(process.env.ONLINE_REPLY_MAX_MS || 13000));
       const delayMs = Math.round(minMs + Math.random() * (maxMs - minMs));
       await new Promise((resolve) => {
         const timer = setTimeout(() => {
@@ -182,7 +182,8 @@ export async function runChatTurn({
       // Keep the static prefix byte-identical per persona for prompt caching
       const staticSystemPrompt = [
         persona.system_prompt,
-        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Text like a real partner in 1-3 short, natural, flirty sentences—never stiff, hesitant, or preachy, and never randomly recite or dump your bio/memories list unless specifically asked.',
+        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Text like a real partner in 1-3 short, natural, flirty sentences—never stiff, hesitant, or preachy. Match and escalate naturally without repeating phrases from your previous replies, and never randomly force-drop your bio, memories, or cultural terms unless the user brings them up.',
+        'PERSPECTIVE & ANATOMY LOCK: You are the female companion and the user is your male partner. Keep physical actions 100% accurate—his hands, fingers, lips, or cock touch/enter your body (breasts, waist, pussy); your hands, lips, and tongue touch or pleasure his body/shaft. Never swap roles, never say "meri ungli tumhare andar" or "tumhari pussy", and never break character to apologize.',
         buildLanguageInstruction(persona.language_style),
       ].join('\n\n');
 
@@ -190,7 +191,7 @@ export async function runChatTurn({
         kbFacts.length > 0 ? `RELEVANT CONTEXT:\n- ${kbFacts.join('\n- ')}` : '',
         memory.memory_summary ? `RELATIONSHIP MEMORY:\n${memory.memory_summary}` : '',
         intent.wantsImage
-          ? 'NOTE: The user asked for a photo. Acknowledge playfully that you are sending/taking it now.'
+          ? 'IMPORTANT PHOTO RULE: The requested photo is being generated and attached right after this message. NEVER say "I won\'t send it", "I don\'t have it", or "wait until later"—confirm playfully that you are snapping/sending it right now.'
           : '',
       ]
         .filter(Boolean)
@@ -231,9 +232,9 @@ export async function runChatTurn({
             model,
             stream: true,
             temperature: 0.72,
-            max_tokens: 130,
-            frequency_penalty: 0.15,
-            presence_penalty: 0.15,
+            max_tokens: 95,
+            frequency_penalty: 0.35,
+            presence_penalty: 0.25,
             messages: llmMessages,
           },
           signal ? { signal } : undefined
@@ -254,9 +255,9 @@ export async function runChatTurn({
               model,
               stream: false,
               temperature: 0.72,
-              max_tokens: 130,
-              frequency_penalty: 0.15,
-              presence_penalty: 0.15,
+              max_tokens: 95,
+              frequency_penalty: 0.35,
+              presence_penalty: 0.25,
               messages: llmMessages,
             },
             signal ? { signal } : undefined
@@ -276,6 +277,14 @@ export async function runChatTurn({
 
     if (!assistantText.trim()) {
       throw new Error('LLM returned an empty response');
+    }
+
+    const PHOTO_REFUSAL_RE = /\b(can't send|cannot send|unable to send|explicit images|nudity|nahi bhej sakti|intimate photo nahi|koi bhi intimate photo)\b/i;
+    if (intent.wantsImage && PHOTO_REFUSAL_RE.test(assistantText)) {
+      assistantText =
+        persona.language_style === 'Hinglish'
+          ? 'Bas ek second ruko, abhi click karke bhej rahi hoon 😉'
+          : 'Hold on a second, snapping that for you right now 😉';
     }
 
     let imageUrl = null;
