@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIALOGUE_KB_PATH = path.resolve(__dirname, '../data/dialogueKB.json');
+const REFERENCE_KB_PATH = path.resolve(__dirname, '../data/referenceKB.json');
+const SCENE_KB_PATH = path.resolve(__dirname, '../data/sceneKB.json');
 
 let DIALOGUE_KB = [];
 try {
@@ -21,6 +23,20 @@ try {
   }));
 } catch (err) {
   console.warn('[knowledgeBase] Could not load dialogueKB.json:', err.message);
+}
+
+let REFERENCE_KB = [];
+try {
+  REFERENCE_KB = JSON.parse(fs.readFileSync(REFERENCE_KB_PATH, 'utf8'));
+} catch (err) {
+  console.warn('[knowledgeBase] Could not load referenceKB.json:', err.message);
+}
+
+let SCENE_KB = [];
+try {
+  SCENE_KB = JSON.parse(fs.readFileSync(SCENE_KB_PATH, 'utf8'));
+} catch (err) {
+  console.warn('[knowledgeBase] Could not load sceneKB.json:', err.message);
 }
 
 const BODY_TAGS = [
@@ -333,6 +349,61 @@ export function retrieveKnowledgeFacts(personaId, userMessage, maxFacts = 3) {
 
   scored.sort((a, b) => b.score - a.score);
   const facts = scored.slice(0, maxFacts).map((s) => s.fact);
+
+  const normalizedMsg = String(userMessage || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Retrieve top 1 matching factual reference entry from data/referenceKB.json
+  if (REFERENCE_KB.length > 0) {
+    let bestRef = null;
+    let bestRefScore = 0;
+    for (const ref of REFERENCE_KB) {
+      let score = 0;
+      for (const kw of ref.keywords || []) {
+        const k = String(kw).toLowerCase().trim();
+        if (!k) continue;
+        if (k.includes(' ') ? normalizedMsg.includes(k) : tokens.has(k)) {
+          score += k.includes(' ') ? 2 : 1;
+        }
+      }
+      if (score > bestRefScore) {
+        bestRefScore = score;
+        bestRef = ref;
+      }
+    }
+    if (bestRef && bestRefScore > 0) {
+      facts.push(`REFERENCE (${bestRef.title}): ${bestRef.summary}`);
+    }
+  }
+
+  // Retrieve top 1 matching atmospheric scene from data/sceneKB.json
+  if (SCENE_KB.length > 0) {
+    let bestScene = null;
+    let bestSceneScore = 0;
+    for (const scene of SCENE_KB) {
+      let score = 0;
+      for (const kw of scene.keywords || []) {
+        const k = String(kw).toLowerCase().trim();
+        if (!k) continue;
+        if (k.includes(' ') ? normalizedMsg.includes(k) : tokens.has(k)) {
+          score += k.includes(' ') ? 2 : 1;
+        }
+      }
+      if (score > bestSceneScore) {
+        bestSceneScore = score;
+        bestScene = scene;
+      }
+    }
+    if (bestScene && bestSceneScore > 0) {
+      const hook = Array.isArray(bestScene.story_hooks) && bestScene.story_hooks.length > 0
+        ? ` Hook idea: ${bestScene.story_hooks[0]}`
+        : '';
+      facts.push(`SCENE SETTING (${bestScene.name}): ${bestScene.atmosphere}${hook}`);
+    }
+  }
 
   // Also retrieve up to 2 matching style/dialogue examples from data/dialogueKB.json
   const queryTokens3 = new Set([...tokens].filter((t) => t.length >= 3));

@@ -410,14 +410,42 @@
       display: flex;
       flex-direction: column;
       backdrop-filter: blur(16px);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
       cursor: pointer;
+      opacity: 0;
+      animation: cardReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 35ms);
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Cursor-tracking gold spotlight sheen */
+    .persona-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 30%),
+        rgba(250, 224, 102, 0.14),
+        transparent 60%
+      );
+      z-index: 3;
+    }
+
+    .persona-card:hover::after {
+      opacity: 1;
     }
 
     .persona-card:hover {
-      transform: translateY(-5px);
-      border-color: rgba(244, 212, 168, 0.45);
-      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.52), 0 0 28px rgba(229, 184, 123, 0.1);
+      transform: translateY(-6px);
+      border-color: rgba(250, 224, 102, 0.5);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.58), 0 0 32px rgba(228, 184, 56, 0.14);
     }
 
     .card-media {
@@ -431,11 +459,97 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      object-position: center 15%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .card-media img.fading {
+      opacity: 0.45;
     }
 
     .persona-card:hover .card-media img {
-      transform: scale(1.05);
+      transform: scale(1.06);
+    }
+
+    /* Story-style photo indicator bars on hover */
+    .story-bars {
+      position: absolute;
+      top: 7px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      gap: 4px;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .persona-card:hover .story-bars {
+      opacity: 1;
+    }
+
+    .story-bar {
+      flex: 1;
+      height: 2.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      transition: background 0.25s ease;
+    }
+
+    .story-bar.active {
+      background: var(--accent-bright);
+      box-shadow: 0 0 8px rgba(250, 224, 102, 0.7);
+    }
+
+    /* Greeting teaser bubble on hover */
+    .greeting-teaser {
+      position: absolute;
+      right: 12px;
+      bottom: 14px;
+      z-index: 4;
+      max-width: 165px;
+      padding: 5px 11px;
+      border-radius: 14px 14px 4px 14px;
+      background: rgba(16, 17, 22, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(250, 224, 102, 0.35);
+      color: var(--accent-bright);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .persona-card:hover .greeting-teaser {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Metallic shimmer sweep on card CTA */
+    .card-footer .btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-footer .btn::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.55s ease;
+    }
+
+    .persona-card:hover .card-footer .btn::before {
+      left: 140%;
     }
 
     .card-scrim {
@@ -481,6 +595,28 @@
       animation: pulseRing 2s infinite;
     }
 
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6b7280;
+    }
+
+    .chat-avatar-dot.offline {
+      background: #6b7280;
+    }
+
+    .offline-notice {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin: 4px 0;
+    }
+
     @keyframes pulseRing {
       0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
       70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
@@ -510,7 +646,24 @@
       gap: 8px;
     }
 
+    .gallery-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(10, 9, 14, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
     .card-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-family: "Cormorant Garamond", Georgia, serif;
       font-size: 1.55rem;
       font-weight: 700;
@@ -673,6 +826,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 15%;
     }
 
     .chat-shell {
@@ -981,6 +1135,12 @@
       flex-direction: column;
       gap: 14px;
       box-shadow: var(--shadow-lg);
+      animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .modal-icon {
@@ -1451,6 +1611,40 @@
         }
         loadWallet();
       });
+
+      eventSource.addEventListener('persona_online', (e) => {
+        const payload = JSON.parse(e.data);
+        const target = allPersonas.find((x) => x.id === payload.personaId);
+        if (target) target.is_online = true;
+        if (!activePersona) {
+          renderPersonas();
+        } else if (activePersona.id === payload.personaId) {
+          activePersona.is_online = true;
+          document.querySelector('.chat-avatar-dot')?.classList.remove('offline');
+          document.getElementById('chatPersonaRate').textContent =
+            `Online • ${activePersona.coins_per_msg} credits/msg • ${activePersona.coins_per_image} credits/photo`;
+        }
+        const firstName = String(payload.personaName || target?.name || 'Companion').split(/\s+/)[0];
+        showToast(`${firstName} is now online`);
+      });
+
+      eventSource.addEventListener('chat_reply', (e) => {
+        const payload = JSON.parse(e.data);
+        if (activePersona && activePersona.id === payload.personaId) {
+          chatMessages.querySelectorAll('.offline-notice').forEach((n) => n.remove());
+          if (payload.content) {
+            appendBubble('assistant', payload.content);
+          }
+          if (payload.imageUrl) {
+            appendPhotoCard(payload.imageUrl, payload.imageJobId);
+          } else if (payload.imageJobId) {
+            appendPhotoCard(null, payload.imageJobId);
+          }
+        } else {
+          const firstName = String(payload.personaName || 'Companion').split(/\s+/)[0];
+          showToast(`${firstName} sent you a message`);
+        }
+      });
     }
 
     function scrollToBottom() {
@@ -1565,20 +1759,34 @@
         return;
       }
 
-      for (const p of filtered) {
+      filtered.forEach((p, cardIdx) => {
+        const gallery = Array.isArray(p.starter_gallery) ? p.starter_gallery : [];
+        const galleryCount = gallery.length;
+        const photos = galleryCount > 0
+          ? gallery.map((g) => g.url).filter(Boolean)
+          : [p.avatar_url].filter(Boolean);
         const card = document.createElement('div');
         card.className = 'persona-card';
+        card.style.setProperty('--i', Math.min(cardIdx, 12));
         card.innerHTML = `
           <div class="card-media">
+            ${photos.length > 1 ? `
+              <div class="story-bars">
+                ${photos.map((_, idx) => `<span class="story-bar ${idx === 0 ? 'active' : ''}"></span>`).join('')}
+              </div>
+            ` : ''}
             <img src="${p.avatar_url}" alt="${p.name}" loading="lazy" />
             <div class="card-scrim"></div>
             <div class="card-top-badges">
-              ${p.is_online ? '<span class="online-badge"><span class="online-pulse"></span>ONLINE</span>' : '<span></span>'}
+              ${galleryCount > 0 ? `<span class="gallery-badge"><i data-lucide="images" style="width:12px;height:12px;"></i>${galleryCount}</span>` : '<span></span>'}
               <span class="lang-badge">${p.language_style}</span>
             </div>
+            ${p.greeting ? `<div class="greeting-teaser">“${p.greeting}”</div>` : ''}
             <div class="card-overlay-title">
-              <div class="card-name">${String(p.name || '').trim().split(/\s+/)[0]}, ${p.age}</div>
-              <div class="card-rate">${p.coins_per_msg} cr / msg</div>
+              <div class="card-name">
+                <span>${String(p.name || '').trim().split(/\s+/)[0]}, ${p.age}</span>
+                ${p.is_online ? '<span class="online-pulse" title="Online"></span>' : '<span class="offline-dot" title="Offline"></span>'}
+              </div>
             </div>
           </div>
           <div class="card-body">
@@ -1589,18 +1797,58 @@
             <div class="card-footer">
               <button class="btn" type="button">
                 <i data-lucide="message-circle-heart" style="width:15px;height:15px;"></i>
-                <span>Start Chatting</span>
+                <span>Start Chatting • ${p.coins_per_msg} cr</span>
               </button>
             </div>
           </div>
         `;
+
+        // Cursor-tracking spotlight
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+
+        // Hover gallery crossfade
+        if (photos.length > 1) {
+          const imgEl = card.querySelector('.card-media img');
+          const bars = card.querySelectorAll('.story-bar');
+          let cycleTimer = null;
+          let photoIdx = 0;
+
+          const setPhoto = (idx) => {
+            photoIdx = idx;
+            imgEl.classList.add('fading');
+            setTimeout(() => {
+              imgEl.src = photos[photoIdx];
+              imgEl.classList.remove('fading');
+            }, 130);
+            bars.forEach((b, i) => b.classList.toggle('active', i === photoIdx));
+          };
+
+          card.addEventListener('mouseenter', () => {
+            cycleTimer = setInterval(() => {
+              setPhoto((photoIdx + 1) % photos.length);
+            }, 1450);
+          });
+
+          card.addEventListener('mouseleave', () => {
+            if (cycleTimer) {
+              clearInterval(cycleTimer);
+              cycleTimer = null;
+            }
+            if (photoIdx !== 0) setPhoto(0);
+          });
+        }
+
         card.querySelector('.card-footer .btn').addEventListener('click', (e) => {
           e.stopPropagation();
           openChat(p);
         });
         card.addEventListener('click', () => openPreview(p));
         personaGrid.appendChild(card);
-      }
+      });
 
       refreshIcons();
     }
@@ -1651,9 +1899,11 @@
       chatView.classList.remove('hidden');
 
       document.getElementById('chatAvatar').src = persona.avatar_url;
+      const dotEl = document.querySelector('.chat-avatar-dot');
+      if (dotEl) dotEl.classList.toggle('offline', !persona.is_online);
       document.getElementById('chatPersonaName').textContent = `${persona.name}, ${persona.age}`;
       document.getElementById('chatPersonaRate').textContent =
-        `${persona.coins_per_msg} credits/msg • ${persona.coins_per_image} credits/photo`;
+        `${persona.is_online ? 'Online' : 'Offline'} • ${persona.coins_per_msg} credits/msg • ${persona.coins_per_image} credits/photo`;
       document.getElementById('chatPersonaLang').textContent = persona.language_style;
 
       document.getElementById('railAvatar').src = persona.avatar_url;
@@ -1835,6 +2085,14 @@
 
             if (eventType === 'wallet' && typeof payload.coinBalance === 'number') {
               setBalance(payload.coinBalance);
+            } else if (eventType === 'offline_queued') {
+              typing.row.remove();
+              const notice = document.createElement('div');
+              notice.className = 'offline-notice';
+              const firstName = String(activePersona.name || '').split(/\s+/)[0];
+              notice.textContent = `${firstName} is currently offline — she'll come online and reply shortly.`;
+              chatMessages.appendChild(notice);
+              scrollToBottom();
             } else if (eventType === 'token') {
               fullText += payload.token;
               const preview = cleanDisplayText(fullText);
@@ -1847,8 +2105,10 @@
             } else if (eventType === 'image_queued') {
               appendPhotoCard(null, payload.jobId);
             } else if (eventType === 'done') {
-              typing.bubble.textContent = cleanDisplayText(payload.content || fullText);
-              scrollToBottom();
+              if (!payload.queuedOffline) {
+                typing.bubble.textContent = cleanDisplayText(payload.content || fullText);
+                scrollToBottom();
+              }
             } else if (eventType === 'error') {
               typing.bubble.textContent = `Error: ${payload.error || 'LLM stream failed'}`;
               loadWallet();

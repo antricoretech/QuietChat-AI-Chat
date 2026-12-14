@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { pgPool, llm } from './clients.js';
+import { pgPool, llm, pubClient } from './clients.js';
 import { getPersonaById } from './personaStore.js';
 import { deductCoins, refundCoins, getOrCreateWallet } from './coinWallet.js';
 import { loadMemory, maybeSummarizeMemory } from './memorySummarizer.js';
@@ -10,6 +10,7 @@ import { getProviderConfig } from './providerRegistry.js';
 import { matchCommonReply } from './commonReplyCache.js';
 import { retrieveKnowledgeFacts } from './knowledgeBase.js';
 import { checkPreLlmSafety } from './safetyFilter.js';
+import { isPersonaOnline, bringPersonaOnline } from './presenceManager.js';
 
 function sendSse(res, event, data) {
   if (res.writableEnded) return;
@@ -71,6 +72,8 @@ export async function runChatTurn({
   message,
   providerId,
   signal,
+  skipUserInsert = false,
+  skipCoinDeduction = false,
   onWallet,
   onToken,
   onImageInstant,
@@ -87,35 +90,40 @@ export async function runChatTurn({
     throw createChatError('Persona not found', 'PERSONA_NOT_FOUND', 404);
   }
 
-  await getOrCreateWallet(userId, 100);
-
+  const wallet = await getOrCreateWallet(userId, 100);
   const msgTxId = `msg:${userId}:${personaId}:${crypto.randomUUID()}`;
-  const deduction = await deductCoins({
-    userId,
-    amount: persona.coins_per_msg,
-    reason: 'chat_message',
-    personaId,
-    txId: msgTxId,
-  });
+  let latestBalance = wallet.coin_balance;
 
-  if (!deduction.ok) {
-    throw createChatError('INSUFFICIENT_COINS', 'INSUFFICIENT_COINS', 402, {
-      required: persona.coins_per_msg,
+  if (!skipCoinDeduction) {
+    const deduction = await deductCoins({
+      userId,
+      amount: persona.coins_per_msg,
+      reason: 'chat_message',
+      personaId,
+      txId: msgTxId,
     });
+
+    if (!deduction.ok) {
+      throw createChatError('INSUFFICIENT_COINS', 'INSUFFICIENT_COINS', 402, {
+        required: persona.coins_per_msg,
+      });
+    }
+    latestBalance = deduction.coinBalance;
   }
 
-  let latestBalance = deduction.coinBalance;
   let assistantText = '';
   let refundedMsg = false;
 
   try {
-    await onWallet?.({ coinBalance: deduction.coinBalance });
+    await onWallet?.({ coinBalance: latestBalance });
 
-    await pgPool.query(
-      `INSERT INTO chat_messages (user_id, persona_id, role, content)
-       VALUES ($1, $2, 'user', $3)`,
-      [userId, personaId, cleanMessage]
-    );
+    if (!skipUserInsert) {
+      await pgPool.query(
+        `INSERT INTO chat_messages (user_id, persona_id, role, content)
+         VALUES ($1, $2, 'user', $3)`,
+        [userId, personaId, cleanMessage]
+      );
+    }
 
     const [{ rows: historyRows }, memory] = await Promise.all([
       pgPool.query(
@@ -321,7 +329,7 @@ export async function runChatTurn({
       coinBalance: latestBalance,
     };
   } catch (err) {
-    if (!refundedMsg && !assistantText.trim()) {
+    if (!skipCoinDeduction && !refundedMsg && !assistantText.trim()) {
       refundedMsg = true;
       await refundCoins({
         userId,
@@ -333,6 +341,103 @@ export async function runChatTurn({
     }
     throw err;
   }
+}
+
+/**
+ * Queue a delayed reply when a user messages an offline persona.
+ * Deducts credits & saves the user's message immediately, then brings the persona
+ * online after a short delay and publishes her reply over Redis Pub/Sub.
+ */
+export async function queueOfflineTurn({ userId, personaId, message, providerId, delayMs } = {}) {
+  if (!userId || !personaId || !message || !String(message).trim()) {
+    throw createChatError('userId, personaId, and message are required', 'INVALID_INPUT', 400);
+  }
+
+  const cleanMessage = String(message).trim();
+  const persona = await getPersonaById(personaId);
+  if (!persona) {
+    throw createChatError('Persona not found', 'PERSONA_NOT_FOUND', 404);
+  }
+
+  await getOrCreateWallet(userId, 100);
+  const msgTxId = `msg:${userId}:${personaId}:${crypto.randomUUID()}`;
+  const deduction = await deductCoins({
+    userId,
+    amount: persona.coins_per_msg,
+    reason: 'chat_message',
+    personaId,
+    txId: msgTxId,
+  });
+
+  if (!deduction.ok) {
+    throw createChatError('INSUFFICIENT_COINS', 'INSUFFICIENT_COINS', 402, {
+      required: persona.coins_per_msg,
+    });
+  }
+
+  await pgPool.query(
+    `INSERT INTO chat_messages (user_id, persona_id, role, content)
+     VALUES ($1, $2, 'user', $3)`,
+    [userId, personaId, cleanMessage]
+  );
+
+  const minMs = Number(process.env.OFFLINE_REPLY_MIN_MS || 20_000);
+  const maxMs = Number(process.env.OFFLINE_REPLY_MAX_MS || 60_000);
+  const waitMs =
+    typeof delayMs === 'number'
+      ? delayMs
+      : minMs + Math.floor(Math.random() * Math.max(1000, maxMs - minMs));
+
+  setTimeout(async () => {
+    try {
+      await bringPersonaOnline(personaId);
+      await pubClient.publish(
+        `user-events:${userId}`,
+        JSON.stringify({
+          type: 'persona_online',
+          personaId,
+          personaName: persona.name,
+        })
+      );
+
+      const result = await runChatTurn({
+        userId,
+        personaId,
+        message: cleanMessage,
+        providerId,
+        skipUserInsert: true,
+        skipCoinDeduction: true,
+      });
+
+      await pubClient.publish(
+        `user-events:${userId}`,
+        JSON.stringify({
+          type: 'chat_reply',
+          personaId,
+          personaName: persona.name,
+          messageId: result.messageId,
+          content: result.content,
+          imageUrl: result.imageUrl,
+          imageJobId: result.imageJobId,
+        })
+      );
+    } catch (err) {
+      console.error('[chatRoute] Offline delayed reply failed:', err);
+      await refundCoins({
+        userId,
+        amount: persona.coins_per_msg,
+        reason: 'offline_reply_failure_refund',
+        personaId,
+        refundTxId: `refund:${msgTxId}`,
+      }).catch(() => {});
+    }
+  }, waitMs);
+
+  return {
+    persona,
+    coinBalance: deduction.coinBalance,
+    delayMs: waitMs,
+  };
 }
 
 export async function handleChatStream(req, res) {
@@ -351,6 +456,23 @@ export async function handleChatStream(req, res) {
   });
 
   try {
+    const online = await isPersonaOnline(personaId);
+    if (!online) {
+      const queued = await queueOfflineTurn({ userId, personaId, message, providerId });
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.flushHeaders?.();
+      sendSse(res, 'wallet', { coinBalance: queued.coinBalance });
+      sendSse(res, 'offline_queued', {
+        personaId,
+        delayMs: queued.delayMs,
+      });
+      sendSse(res, 'done', { queuedOffline: true });
+      res.end();
+      return;
+    }
+
     const result = await runChatTurn({
       userId,
       personaId,

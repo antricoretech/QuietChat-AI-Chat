@@ -15,6 +15,7 @@ import { getOrCreateWallet, topupCoins } from './coinWallet.js';
 import { handleChatStream } from './chatRoute.js';
 import { checkAllProviders, setActiveProvider } from './providerRegistry.js';
 import { startTelegramBot, stopTelegramBot } from './telegramBot.js';
+import { initPresence, stopPresence, applyPresence } from './presenceManager.js';
 import {
   ADMIN_COOKIE_NAME,
   ensureAdminBootstrap,
@@ -105,7 +106,7 @@ app.get('/health', async (_req, res) => {
 
 app.get('/api/personas', async (_req, res) => {
   try {
-    const personas = await listActivePersonas();
+    const personas = await applyPresence(await listActivePersonas());
     res.json({ personas });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -384,6 +385,9 @@ app.post('/api/mock-image', async (req, res) => {
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, () => {
   console.log(`[server] QuietChat API listening on http://127.0.0.1:${PORT}`);
+  initPresence().catch((err) => {
+    console.error('[server] Presence init error:', err.message);
+  });
   ensureAdminBootstrap().catch((err) => {
     console.error('[server] Admin bootstrap error:', err.message);
   });
@@ -400,6 +404,7 @@ app.listen(PORT, () => {
 
 async function shutdown(signal) {
   console.log(`[server] Received ${signal}, shutting down...`);
+  stopPresence();
   await stopTelegramBot().catch(() => {});
   process.exit(0);
 }

@@ -1,0 +1,158 @@
+[
+  {
+    "id": "sexual-wellbeing",
+    "title": "Sexual wellbeing and intimacy",
+    "keywords": ["intimacy", "sexual", "wellbeing", "wellness", "pleasure", "consent", "relationship", "communication", "respect", "boundaries"],
+    "summary": "WHO describes sexual health as part of overall wellbeing, including sexuality, relationships, pleasure, and reproduction. Keep answers respectful, inclusive, and centered on freely given consent and communication."
+  },
+  {
+    "id": "sti-prevention",
+    "title": "STI prevention and testing",
+    "keywords": ["sti", "std", "infection", "testing", "test", "condom", "condoms", "prevention", "hiv", "hpv", "vaccine", "symptom", "symptoms"],
+    "summary": "Many STIs have no noticeable symptoms. Testing, vaccination where recommended, and correctly used barriers such as condoms can reduce risks. A clinician or sexual-health clinic can advise which tests fit a person's situation."
+  },
+  {
+    "id": "contraception",
+    "title": "Contraception and condoms",
+    "keywords": ["pregnancy", "contraception", "birth", "control", "condom", "condoms", "latex", "barrier", "protection", "emergency"],
+    "summary": "Condoms help prevent pregnancy and reduce STI risk when used correctly. Contraceptive methods differ in how they work and what they protect against; a pharmacist, clinician, or sexual-health service can help choose based on personal needs."
+  },
+  {
+    "id": "oral-sex-barriers",
+    "title": "Barriers for oral sex",
+    "keywords": ["oral sex", "condom", "dental dam", "dam", "barrier", "protection", "safer", "latex", "polyurethane", "oral protection"],
+    "summary": "Barriers reduce, though do not eliminate, STI risk during oral intimacy: use a new intact condom for mouth-to-penis contact, or a dental dam (or cut-open condom) with water- or silicone-based lubricant for mouth-to-vulva or mouth-to-anus contact. Avoid oil-based products with latex."
+  },
+  {
+    "id": "oral-sex-testing",
+    "title": "Testing after oral sex concerns",
+    "keywords": ["oral sex", "testing", "screening", "clinic", "doctor", "sore", "throat", "sti", "swab", "exposure"],
+    "summary": "An STI can be present without symptoms. After a possible exposure or if sores/discharge/pain appear, a clinician or sexual-health service can advise site-specific testing (throat, genital, or rectal swabs as needed) rather than assuming a urine test covers everything."
+  },
+  {
+    "id": "oral-sex-pregnancy-and-misconceptions",
+    "title": "Oral sex, pregnancy, and misconceptions",
+    "keywords": ["oral sex", "pregnancy", "pregnant", "can oral cause pregnancy", "swallow", "semen", "misconception"],
+    "summary": "Oral sex alone cannot cause pregnancy because it does not place sperm in the vagina, though pregnancy is possible if semen is transferred to the vulva or vagina. Oral sex can still transmit STIs even without ejaculation or visible symptoms."
+  },
+  {
+    "id": "position-adaptations",
+    "title": "Support, mobility, and comfort adaptations",
+    "keywords": ["disability", "mobility", "pain", "adapt", "adaptation", "support", "pillows", "cushions", "accessibility", "chronic pain", "fatigue"],
+    "summary": "Positions can be adapted with cushions, pillows, a stable surface, or lower-strain postures, and intimacy does not have to involve penetration. Pain is a reason to pause or adjust rather than push through; persistent pain warrants clinical advice."
+  },
+  {
+    "id": "kamasutra-overview",
+    "title": "Kāmasūtra: historical overview",
+    "keywords": ["kamasutra", "kama sutra", "vatsyayana", "sanskrit", "ancient india", "kama", "history"],
+    "summary": "The Kāmasūtra is a classical Sanskrit treatise attributed to Vātsyāyana (early centuries CE). Kāma covers desire and pleasure, and the work discusses urban conduct, courtship, marriage, relationships, and erotic union—far broader than just a list of positions."
+  },
+  {
+    "id": "kamasutra-seven-part-outline",
+    "title": "Kāmasūtra: seven parts",
+    "keywords": ["kamasutra", "seven parts", "seven books", "structure", "contents", "outline", "courtesans"],
+    "summary": "The Kāmasūtra is organized in seven parts: (1) general principles and urban householder life, (2) erotic union, (3) courtship and marriage, (4) household life, (5) relationships with others' wives, (6) courtesans, and (7) attraction and adornment. It is a historical text rather than modern ethical or health advice."
+  },
+  {
+    "id": "ratirahasya",
+    "title": "Ratirahasya (Koka Shastra)",
+    "keywords": ["ratirahasya", "rati rahasya", "kokkoka", "koka shastra", "kamasutra", "sanskrit erotics"],
+    "summary": "The Ratirahasya (Koka Shastra), attributed to Kokkoka (commonly dated around the 12th century), is a later Sanskrit kāmaśāstra work with its own classifications; it is best read as a historical literary text."
+  },
+  {
+    "id": "ananga-ranga",
+    "title": "Ananga Ranga",
+    "keywords": ["ananga ranga", "kalyanamalla", "kamasutra", "ratirahasya", "marriage compatibility"],
+    "summary": "The Ananga Ranga is a 15th–16th century Sanskrit treatise attributed to Kalyāṇamalla on marriage compatibility and courtship, written from a historical male perspective."
+  },
+  {
+    "id": "consent-and-autonomy",
+    "title": "Consent and bodily autonomy",
+    "keywords": ["consent", "autonomy", "permission", "stop", "pressure", "coercion", "boundaries", "intoxicated", "drunk", "sleeping"],
+    "summary": "Consent is voluntary, informed, specific, and ongoing. Either person can pause or change their mind at any point; silence, past intimacy, or a relationship does not replace a clear yes."
+  },
+  {
+    "id": "inclusive-sexuality",
+    "title": "Inclusive language and sexual diversity",
+    "keywords": ["lgbtq", "gay", "lesbian", "bisexual", "trans", "transgender", "nonbinary", "queer", "orientation", "pronouns"],
+    "summary": "People vary in orientation, gender identity, bodies, and preferences. Use a person's stated pronouns and focus on specific comfort and safety needs without assumptions."
+  },
+  {
+    "id": "sexual-anatomy",
+    "title": "Sexual and reproductive anatomy basics",
+    "keywords": ["anatomy", "vulva", "vagina", "clitoris", "penis", "testicles", "prostate", "cervix", "uterus", "urethra"],
+    "summary": "The vulva is the external genital area while the vagina is the internal canal; the clitoris has extensive internal structure as well as external; the urethral opening is separate from the vaginal opening. For personal symptoms, recommend a clinician."
+  },
+  {
+    "id": "sexual-pleasure-and-orgasm-expectations",
+    "title": "Pleasure, orgasm, and expectations",
+    "keywords": ["orgasm", "orgasms", "climax", "cannot orgasm", "no orgasm", "performance anxiety", "porn expectations"],
+    "summary": "Pleasure and orgasm vary widely across people and occasions. Orgasm is not required for intimacy to be satisfying, partners don't need to climax together, and pornography is not a realistic standard for bodies or duration."
+  },
+  {
+    "id": "masturbation-and-orgasm",
+    "title": "Masturbation and solo pleasure",
+    "keywords": ["masturbation", "masturbate", "solo", "self-pleasure", "alone"],
+    "summary": "Masturbation is a common, optional way people explore their own preferences with no single right schedule or required outcome. General hygiene and stopping if anything hurts are sensible basics."
+  },
+  {
+    "id": "sex-toy-safety",
+    "title": "Sex toy hygiene and safety",
+    "keywords": ["sex toy", "sex toys", "toy", "vibrator", "dildo", "anal toy", "flared base", "share toys"],
+    "summary": "Follow manufacturer cleaning instructions, wash toys between users and body sites, use compatible lube (avoid silicone lube on silicone toys), and ensure any anal toy has a flared base so it cannot slip inside."
+  },
+  {
+    "id": "hiv-prep",
+    "title": "HIV PrEP overview",
+    "keywords": ["hiv", "prep", "pre-exposure prophylaxis", "prevent hiv"],
+    "summary": "PrEP is prescription medicine taken by HIV-negative people to greatly reduce the chance of acquiring HIV; it does not prevent other STIs or pregnancy and requires clinician testing and follow-up."
+  },
+  {
+    "id": "hiv-pep-urgent",
+    "title": "Urgent HIV PEP information",
+    "keywords": ["hiv", "pep", "post-exposure prophylaxis", "condom broke", "72 hours", "emergency"],
+    "summary": "PEP is emergency medication after a possible HIV exposure that must be started within 72 hours (the sooner the better). Advise contacting an emergency department, urgent care, or sexual-health clinic immediately."
+  },
+  {
+    "id": "emergency-contraception",
+    "title": "Emergency contraception is time-sensitive",
+    "keywords": ["emergency contraception", "morning after pill", "unprotected sex", "condom broke", "copper iud"],
+    "summary": "Emergency contraception reduces pregnancy risk after unprotected sex or contraceptive failure and works best when sought promptly from a local pharmacist, sexual-health clinic, or clinician."
+  },
+  {
+    "id": "pregnancy-and-sex-myths",
+    "title": "Pregnancy risk and misconceptions",
+    "keywords": ["pregnancy", "pregnant", "pull out", "withdrawal", "myth", "fertility"],
+    "summary": "Pregnancy requires sperm to reach the reproductive tract; sex positions are not a reliable contraceptive method, and withdrawal or cycle estimates can fail. Suggest timely contact with a pharmacist or clinician if concerned."
+  },
+  {
+    "id": "sexual-pain-and-care",
+    "title": "Pain, discomfort, or bleeding during sex",
+    "keywords": ["painful sex", "bleeding after sex", "dryness", "burning", "irritation", "sore"],
+    "summary": "Never encourage pushing through pain or bleeding. Pausing or adding lubricant can help mild friction, while persistent pain, unusual bleeding, sores, or discharge should be assessed by a clinician."
+  },
+  {
+    "id": "menopause-and-sexual-health",
+    "title": "Menopause, dryness, and intimacy",
+    "keywords": ["menopause", "perimenopause", "vaginal dryness", "postmenopausal bleeding"],
+    "summary": "Perimenopause and menopause can affect desire and vaginal comfort; non-prescription lubricants or moisturizers may help dryness, while hormone options or postmenopausal bleeding warrant medical advice."
+  },
+  {
+    "id": "erectile-health",
+    "title": "Erection changes and sexual function",
+    "keywords": ["erection", "erectile dysfunction", "ed", "impotence", "erectile"],
+    "summary": "Occasional difficulty getting or keeping an erection can relate to fatigue, stress, or alcohol. Repeated or persistent changes can involve health or medication factors and are worth discussing with a clinician."
+  },
+  {
+    "id": "india-family-planning",
+    "title": "India: public family-planning services",
+    "keywords": ["india", "family planning", "contraception", "iucd", "nhm"],
+    "summary": "India's National Health Mission provides public family-planning options including condoms, oral pills, emergency contraceptive pills, IUCDs, injectables, and permanent methods via local clinics."
+  },
+  {
+    "id": "india-sti-services",
+    "title": "India: STI/RTI clinical service guidance",
+    "keywords": ["india", "sti", "rti", "naco", "nhm", "clinic"],
+    "summary": "India's National Health Mission publishes STI/RTI clinical service guidelines; for possible exposure or symptoms, recommend consulting a qualified local sexual-health or healthcare clinic."
+  }
+]

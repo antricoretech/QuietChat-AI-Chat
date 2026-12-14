@@ -5,7 +5,8 @@ import { Bot, InlineKeyboard, InputFile } from 'grammy';
 import { redis, pgPool } from './clients.js';
 import { listActivePersonas, getPersonaById } from './personaStore.js';
 import { getOrCreateWallet, topupCoins } from './coinWallet.js';
-import { runChatTurn } from './chatRoute.js';
+import { runChatTurn, queueOfflineTurn } from './chatRoute.js';
+import { isPersonaOnline } from './presenceManager.js';
 
 let activeBot = null;
 let tgSubClient = null;
@@ -314,6 +315,17 @@ function registerBotHandlers(bot) {
     let imageSkippedReason = null;
 
     try {
+      const online = await isPersonaOnline(persona.id);
+      if (!online) {
+        await queueOfflineTurn({ userId, personaId: persona.id, message: text });
+        const firstName = String(persona.name || '').trim().split(/\s+/)[0];
+        await ctx.reply(
+          `_${firstName} is currently offline — she'll come online and reply shortly._`,
+          { parse_mode: 'Markdown' }
+        );
+        return;
+      }
+
       const result = await runChatTurn({
         userId,
         personaId: persona.id,
@@ -388,7 +400,15 @@ async function startImageEventSubscriber(bot) {
       return;
     }
 
-    if (event.type === 'image_ready' && event.imageUrl) {
+    if (event.type === 'chat_reply' && event.content) {
+      const replyText = formatSingleReply(event.content);
+      if (replyText) {
+        await bot.api.sendMessage(chatId, replyText).catch(() => {});
+      }
+      if (event.imageUrl && !event.imageJobId) {
+        await sendImageToTelegram(bot.api, chatId, event.imageUrl).catch(() => {});
+      }
+    } else if (event.type === 'image_ready' && event.imageUrl) {
       try {
         await sendImageToTelegram(bot.api, chatId, event.imageUrl);
       } catch (err) {

@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Rainy-night bookstore",
+    "category": "City & home",
+    "keywords": ["bookstore", "bookshop", "rain", "rainy", "books", "shelves"],
+    "atmosphere": "Rain ticks against tall windows; amber lamps warm the shelves, with the faint scent of paper and coffee.",
+    "story_hooks": ["A handwritten note has slipped from an old novel.", "The closing-time announcement interrupts a quiet moment."]
+  },
+  {
+    "name": "Gallery after closing",
+    "category": "Art & music",
+    "keywords": ["gallery", "museum", "painting", "paintings", "art", "exhibition"],
+    "atmosphere": "Track lights pool across the paintings; footsteps echo softly in the nearly empty rooms.",
+    "story_hooks": ["One painting seems to change in the late light.", "A guard's distant keys mark the last minutes before closing."]
+  },
+  {
+    "name": "City rooftop",
+    "category": "City & home",
+    "keywords": ["rooftop", "terrace", "skyline", "city lights", "stargazing", "stars"],
+    "atmosphere": "Cool air moves across the rooftop; windows glitter below while traffic hums far beneath.",
+    "story_hooks": ["A paper cup of coffee is going cold between you.", "A passing train draws a silver line through the city lights."]
+  },
+  {
+    "name": "Cozy apartment",
+    "category": "City & home",
+    "keywords": ["apartment", "room", "record", "vinyl", "kettle", "sofa", "couch", "blanket"],
+    "atmosphere": "A record plays quietly; lamplight, a kettle, and the soft hush of the room make the evening feel unhurried.",
+    "story_hooks": ["The record skips at exactly the wrong moment.", "Rain begins just as the kettle clicks off."]
+  },
+  {
+    "name": "Quiet greenhouse after hours",
+    "category": "Nature & weather",
+    "keywords": ["greenhouse", "conservatory", "plants", "flowers", "garden", "botanical"],
+    "atmosphere": "Warm, humid air holds the scent of leaves and damp soil; droplets bead on the glass roof.",
+    "story_hooks": ["A sprinkler starts unexpectedly in a distant aisle.", "A night-blooming flower has opened since your last visit."]
+  },
+  {
+    "name": "Train café at dusk",
+    "category": "Travel & retreat",
+    "keywords": ["train", "railway", "sleeper", "carriage", "station", "journey"],
+    "atmosphere": "The carriage sways gently; dusk slides past the windows while cups rattle softly on their saucers.",
+    "story_hooks": ["The conductor announces an unscheduled stop.", "Two tickets are tucked inside a book on the table."]
+  },
+  {
+    "name": "Seaside pier at blue hour",
+    "category": "Travel & retreat",
+    "keywords": ["pier", "beach", "sea", "ocean", "coast", "seaside", "waves", "harbor", "sailboat"],
+    "atmosphere": "Salt air drifts over the boards; the last light leaves a blue sheen on the water and gulls call in the distance.",
+    "story_hooks": ["A small brass token is caught between two planks.", "The pier lights flicker on one by one behind you."]
+  },
+  {
+    "name": "Old cinema foyer",
+    "category": "Art & music",
+    "keywords": ["cinema", "movie", "theater", "theatre", "popcorn", "film"],
+    "atmosphere": "Velvet curtains frame the lobby; the projector's low whir and the smell of warm popcorn linger after the crowd has left.",
+    "story_hooks": ["A forgotten ticket stub has a message written on the back.", "The credits are still glowing through the half-open auditorium doors."]
+  },
+  {
+    "name": "Midnight apartment kitchenette",
+    "category": "City & home",
+    "keywords": ["kitchen", "kitchenette", "midnight", "snack", "tea", "coffee", "cooking", "chai"],
+    "atmosphere": "A small kitchen glows under a copper pendant lamp; rain beads on the window and the kettle hums softly.",
+    "story_hooks": ["A late-night snack is missing one ingredient.", "A handwritten recipe card has a note in the margin."]
+  },
+  {
+    "name": "Private balcony in summer rain",
+    "category": "City & home",
+    "keywords": ["balcony", "monsoon", "baarish", "rain", "thunderstorm"],
+    "atmosphere": "Warm rain taps the balcony rail while the city blurs into reflections below.",
+    "story_hooks": ["The clouds open just enough to reveal one bright star.", "A neighboring rooftop radio plays a song you both recognize."]
+  },
+  {
+    "name": "Lakeside cabin in late autumn",
+    "category": "Travel & retreat",
+    "keywords": ["cabin", "lake", "fireplace", "fire", "mountain", "chalet", "snow", "retreat"],
+    "atmosphere": "A quiet cabin smells of cedar and woodsmoke; copper leaves drift across the lake outside.",
+    "story_hooks": ["A lantern on the dock is still lit.", "A kettle begins to whistle just as the wind rises."]
+  },
+  {
+    "name": "Almost-kiss after a late date",
+    "category": "Intimate & romantic",
+    "keywords": ["date", "doorway", "almost", "kiss", "candle", "candlelit", "slow dance", "hotel", "suite"],
+    "atmosphere": "A cab has just pulled away from the curb; the apartment doorway is quiet, and the last of the evening's city light rests on the walls.",
+    "story_hooks": ["She pauses close enough to ask softly if you want her closer.", "A small laugh eases the nervous pause between you."]
+  },
+  {
+    "name": "Candlelit heart-to-heart",
+    "category": "Intimate & romantic",
+    "keywords": ["bedroom", "bed", "candle", "lamp", "lamplight", "heart to heart", "cuddle", "stay over"],
+    "atmosphere": "A private bedroom is lit by a shaded lamp and a few candles; folded blankets and a glass of water sit within reach.",
+    "story_hooks": ["A candid question opens a more vulnerable conversation.", "She asks whether you want closeness, conversation, or quiet space."]
+  },
+  {
+    "name": "Steam and fresh towels",
+    "category": "Intimate & romantic",
+    "keywords": ["shower", "steam", "bath", "towel", "bathrobe", "hot spring"],
+    "atmosphere": "A private suite has a softly lit bathroom with warm steam, fresh towels, and robes waiting outside.",
+    "story_hooks": ["She asks whether you would like company or a few quiet minutes.", "A lighthearted comment about the fogged mirror breaks the quiet."]
+  }
+]
