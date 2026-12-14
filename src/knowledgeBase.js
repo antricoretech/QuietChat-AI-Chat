@@ -8,6 +8,19 @@ const DIALOGUE_KB_PATH = path.resolve(__dirname, '../data/dialogueKB.json');
 const REFERENCE_KB_PATH = path.resolve(__dirname, '../data/referenceKB.json');
 const SCENE_KB_PATH = path.resolve(__dirname, '../data/sceneKB.json');
 
+const DLG_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'you', 'are', 'that', 'this', 'what', 'how',
+  'can', 'will', 'just', 'some', 'more', 'like', 'have', 'from', 'your',
+  'about', 'into', 'kya', 'hai', 'hain', 'aur', 'tum', 'mein', 'bhi',
+  'nahi', 'raha', 'rahi', 'rahe', 'baat', 'bate', 'ese', 'aise', 'bas',
+  'karne', 'liye', 'chahiye', 'kaisa', 'kaisi', 'kaise', 'hota', 'hoti',
+  'karo', 'karna', 'lag', 'hoon', 'hun', 'koi', 'jab', 'tab', 'par',
+  'woh', 'yeh', 'mera', 'meri', 'mere', 'tera', 'teri', 'tumhari', 'tumhara',
+]);
+
+const HEALTH_QUERY_RE = /\b(doctor|clinic|lube|dard|pain|sti|std|hiv|pep|prep|condom|dam|pregnancy|vaccine|swab|symptom|infection|safe|safety|medical|bleeding|contraception)\b/i;
+const CLINICAL_REPLY_RE = /\b(doctor|clinic|clinician|water-based lube|sti|std|hiv|pep|prep|condom|dental dam|vaccine|swab|check karwana|gynecologist)\b/i;
+
 let DIALOGUE_KB = [];
 try {
   const raw = fs.readFileSync(DIALOGUE_KB_PATH, 'utf8');
@@ -18,7 +31,7 @@ try {
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, ' ')
         .split(/\s+/)
-        .filter((w) => w.length >= 3)
+        .filter((w) => w.length >= 3 && !DLG_STOPWORDS.has(w))
     ),
   }));
 } catch (err) {
@@ -374,7 +387,7 @@ export function retrieveKnowledgeFacts(personaId, userMessage, maxFacts = 3) {
         bestRef = ref;
       }
     }
-    if (bestRef && bestRefScore > 0) {
+    if (bestRef && bestRefScore >= 2) {
       facts.push(`REFERENCE (${bestRef.title}): ${bestRef.summary}`);
     }
   }
@@ -406,10 +419,14 @@ export function retrieveKnowledgeFacts(personaId, userMessage, maxFacts = 3) {
   }
 
   // Also retrieve up to 2 matching style/dialogue examples from data/dialogueKB.json
-  const queryTokens3 = new Set([...tokens].filter((t) => t.length >= 3));
+  const isHealthQuery = HEALTH_QUERY_RE.test(normalizedMsg);
+  const queryTokens3 = new Set(
+    [...tokens].filter((t) => t.length >= 3 && !DLG_STOPWORDS.has(t))
+  );
   if (queryTokens3.size > 0 && DIALOGUE_KB.length > 0) {
     const dlgScored = [];
     for (const item of DIALOGUE_KB) {
+      if (!isHealthQuery && CLINICAL_REPLY_RE.test(item.assistant || '')) continue;
       let overlap = 0;
       for (const t of queryTokens3) {
         if (item._tokens.has(t)) overlap += 1;

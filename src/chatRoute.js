@@ -138,6 +138,25 @@ export async function runChatTurn({
     ]);
 
     const recentMessages = historyRows.reverse();
+
+    // Realistic random reading + typing delay for online replies (Web & Telegram)
+    if (!skipUserInsert && !signal?.aborted) {
+      const minMs = Math.max(0, Number(process.env.ONLINE_REPLY_MIN_MS || 2500));
+      const maxMs = Math.max(minMs, Number(process.env.ONLINE_REPLY_MAX_MS || 6500));
+      const delayMs = Math.round(minMs + Math.random() * (maxMs - minMs));
+      await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          signal?.removeEventListener?.('abort', onAbort);
+          resolve();
+        }, delayMs);
+        function onAbort() {
+          clearTimeout(timer);
+          resolve();
+        }
+        signal?.addEventListener?.('abort', onAbort, { once: true });
+      });
+    }
+
     const safety = checkPreLlmSafety(cleanMessage, persona.language_style);
     const cachedReply = safety.blocked
       ? { intent: `safety_${safety.category}`, content: safety.reply }
@@ -163,7 +182,7 @@ export async function runChatTurn({
       // Keep the static prefix byte-identical per persona for prompt caching
       const staticSystemPrompt = [
         persona.system_prompt,
-        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Stay warmly in character, match the user\'s romantic or flirtatious energy naturally, and never lecture, judge, or use clinical/educational disclaimers.',
+        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Text like a real partner in 1-3 short, natural, flirty sentences—never stiff, hesitant, or preachy, and never randomly recite or dump your bio/memories list unless specifically asked.',
         buildLanguageInstruction(persona.language_style),
       ].join('\n\n');
 
