@@ -49,7 +49,8 @@
 ├── sql/
 │   └── init.sql               # PostgreSQL schema (personas, wallets, messages, memories)
 ├── data/
-│   └── dialogueKB.json        # Persona knowledge-base facts
+│   ├── dialogueKB.json        # Persona knowledge-base facts
+│   └── personasSeed.json      # Companion seed dataset (28 personas)
 ├── public/
 │   ├── index.html             # User-facing companion discovery & chat UI
 │   ├── admin.html             # Password-protected Admin Persona Studio
@@ -62,6 +63,7 @@
 │   └── test*.js               # Provider smoke tests
 └── src/
     ├── server.js              # Express API, static hosting, SSE & embedded bot startup
+    ├── adminAuth.js           # Email/password auth, scrypt hashing & Redis sessions
     ├── chatRoute.js           # Shared runChatTurn() service & /api/chat/stream SSE handler
     ├── telegramBot.js         # Telegram bot commands, handlers & Redis image subscriber
     ├── worker.js              # BullMQ image-generation worker entrypoint
@@ -162,9 +164,9 @@ npm run bot
 2. Sign in with your admin email and password (`ADMIN_EMAIL` / `ADMIN_PASSWORD`, default `admin@quietchat.local` / `1234`).
 3. From the Studio you can:
    - Create, edit, or delete companions.
-   - Upload, replace, or remove the **Profile Image**.
+   - Upload, replace, or remove the **Profile Image** (saved as `public/uploads/personas/<slug>/<slug>-profile.<ext>`).
    - Edit the user-facing **Bio**, personality tags, system prompt, and visual DNA.
-   - Add, update, or delete up to **3 Gallery Images** (with labels and match tags).
+   - Add, update, or delete up to **3 Gallery Images** (saved as `public/uploads/personas/<slug>/<slug>-gallery-{1,2,3}.<ext>`).
    - Set **Credits per Message** and **Credits per Photo**.
 
 ---
@@ -181,6 +183,9 @@ npm run bot
 | `DELETE` | `/api/history/:userId/:personaId` | Clear chat history & memory |
 | `GET` | `/api/wallet/:userId` | Get or initialize user credit wallet |
 | `POST` | `/api/wallet/:userId/topup` | Add test credits |
+| `POST` | `/api/admin/login` | *(Admin)* Sign in with email & password (sets session cookie) |
+| `POST` | `/api/admin/logout` | *(Admin)* Revoke session cookie |
+| `GET` | `/api/admin/me` | *(Admin)* Get current authenticated admin |
 | `GET` | `/api/admin/personas` | *(Admin)* List all personas |
 | `POST` | `/api/admin/personas` | *(Admin)* Create or update persona |
 | `DELETE` | `/api/admin/personas/:id` | *(Admin)* Delete persona |
