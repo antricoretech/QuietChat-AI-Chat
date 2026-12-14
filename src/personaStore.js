@@ -6,9 +6,12 @@ let schemaReady = false;
 
 async function ensureSchema() {
   if (schemaReady) return;
-  await pgPool.query(
-    "ALTER TABLE personas ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''"
-  );
+  await pgPool.query(`
+    ALTER TABLE personas
+      ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'female',
+      ADD COLUMN IF NOT EXISTS greeting TEXT NOT NULL DEFAULT ''
+  `);
   schemaReady = true;
 }
 
@@ -82,6 +85,8 @@ export async function upsertPersona(persona) {
     face_ref_url,
     visual_dna,
     bio = '',
+    gender = 'female',
+    greeting = '',
     system_prompt,
     starter_gallery = [],
     is_online = true,
@@ -93,13 +98,13 @@ export async function upsertPersona(persona) {
     `INSERT INTO personas (
       id, name, age, language_style, personality_tags,
       coins_per_msg, coins_per_image, avatar_url, face_ref_url,
-      visual_dna, bio, system_prompt, starter_gallery,
+      visual_dna, bio, gender, greeting, system_prompt, starter_gallery,
       is_online, is_active, sort_order, updated_at
     ) VALUES (
       $1, $2, $3, $4, $5,
       $6, $7, $8, $9,
-      $10, $11, $12, $13::jsonb,
-      $14, $15, $16, NOW()
+      $10, $11, $12, $13, $14, $15::jsonb,
+      $16, $17, $18, NOW()
     )
     ON CONFLICT (id) DO UPDATE SET
       name = EXCLUDED.name,
@@ -112,6 +117,8 @@ export async function upsertPersona(persona) {
       face_ref_url = EXCLUDED.face_ref_url,
       visual_dna = EXCLUDED.visual_dna,
       bio = EXCLUDED.bio,
+      gender = EXCLUDED.gender,
+      greeting = EXCLUDED.greeting,
       system_prompt = EXCLUDED.system_prompt,
       starter_gallery = EXCLUDED.starter_gallery,
       is_online = EXCLUDED.is_online,
@@ -131,6 +138,8 @@ export async function upsertPersona(persona) {
       face_ref_url,
       visual_dna,
       bio,
+      gender,
+      greeting,
       system_prompt,
       JSON.stringify(starter_gallery),
       is_online,

@@ -1108,15 +1108,10 @@
     </div>
 
     <div class="header-actions">
-      <div class="provider-wrap" title="Active AI Provider">
-        <span class="provider-dot" id="providerDot"></span>
-        <select class="provider-select" id="providerSelect" title="Working API Providers">
-          <option value="">Checking APIs...</option>
-        </select>
-        <button class="icon-btn sm" id="checkProvidersBtn" type="button" title="Refresh API status">
-          <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
-        </button>
-      </div>
+      <a class="btn btn-ghost" href="https://t.me/Quietchat_2_bot" target="_blank" rel="noopener" title="Chat on Telegram" style="text-decoration:none;">
+        <i data-lucide="send" style="width:14px;height:14px;"></i>
+        <span>Telegram</span>
+      </a>
 
       <div class="coin-pill" id="coinBalancePill">
         <i data-lucide="coins" style="width:15px;height:15px;"></i>
@@ -1148,7 +1143,6 @@
             <button class="filter-pill active" data-filter="all" type="button">All</button>
             <button class="filter-pill" data-filter="Hinglish" type="button">Hinglish</button>
             <button class="filter-pill" data-filter="English" type="button">English</button>
-            <button class="filter-pill" data-filter="online" type="button">Online</button>
           </div>
         </div>
       </div>
@@ -1208,10 +1202,13 @@
           <div class="quick-prompts" id="quickPrompts"></div>
 
           <form class="chat-input-bar" id="chatForm">
+            <button class="icon-btn" id="photoBtn" type="button" title="Request a photo">
+              <i data-lucide="camera" style="width:16px;height:16px;"></i>
+            </button>
             <input
               type="text"
               id="chatInput"
-              placeholder="Write a message or ask for a photo..."
+              placeholder="Write a message or tap the camera for a photo..."
               autocomplete="off"
             />
             <button class="btn" type="submit" id="sendBtn" style="padding:10px 18px;">
@@ -1235,6 +1232,47 @@
       <button class="btn" id="confirmAgeBtn" type="button" style="width:100%;padding:12px;">
         I am 18+ — Enter QuietChat
       </button>
+    </div>
+  </div>
+
+  <!-- Companion Profile Preview Modal -->
+  <div class="modal-backdrop hidden" id="previewModal">
+    <div class="modal-card" style="max-width:480px;text-align:left;gap:16px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <img id="previewAvatar" src="" alt="" style="width:68px;height:68px;border-radius:16px;object-fit:cover;border:1.5px solid var(--accent);" />
+        <div style="min-width:0;flex:1;">
+          <h2 id="previewName" style="text-align:left;font-size:1.6rem;"></h2>
+          <div id="previewMeta" style="font-size:0.8rem;color:var(--text-soft);"></div>
+        </div>
+        <button class="icon-btn" id="closePreviewBtn" type="button" title="Close">
+          <i data-lucide="x" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+      <div class="tags" id="previewTags"></div>
+      <p id="previewBio" style="text-align:left;"></p>
+      <div id="previewGalleryWrap" class="hidden">
+        <div class="rail-section-label">Gallery</div>
+        <div class="rail-gallery" id="previewGallery" style="grid-template-columns:repeat(3,1fr);"></div>
+      </div>
+      <button class="btn" id="previewChatBtn" type="button" style="width:100%;padding:12px;">
+        <i data-lucide="message-circle-heart" style="width:16px;height:16px;"></i>
+        <span>Start Chatting</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="resetConfirmModal">
+    <div class="modal-card" style="max-width:390px;">
+      <div class="modal-icon" style="border-color:rgba(251,113,133,0.4);color:var(--danger);">
+        <i data-lucide="trash-2" style="width:22px;height:22px;"></i>
+      </div>
+      <h2>Reset Conversation?</h2>
+      <p id="resetConfirmText">This will clear your chat history and memory with this companion.</p>
+      <div style="display:flex;gap:10px;width:100%;">
+        <button class="btn btn-ghost" id="cancelResetBtn" type="button" style="flex:1;">Cancel</button>
+        <button class="btn btn-danger-ghost" id="confirmResetBtn" type="button" style="flex:1;">Reset Chat</button>
+      </div>
     </div>
   </div>
 
@@ -1266,9 +1304,6 @@
     let eventSource = null;
 
     const coinBalanceValue = document.getElementById('coinBalanceValue');
-    const providerSelect = document.getElementById('providerSelect');
-    const providerDot = document.getElementById('providerDot');
-    const checkProvidersBtn = document.getElementById('checkProvidersBtn');
     const topupBtn = document.getElementById('topupBtn');
     const gridView = document.getElementById('gridView');
     const chatView = document.getElementById('chatView');
@@ -1280,15 +1315,23 @@
     const clearChatBtn = document.getElementById('clearChatBtn');
     const ageGateModal = document.getElementById('ageGateModal');
     const confirmAgeBtn = document.getElementById('confirmAgeBtn');
+    const previewModal = document.getElementById('previewModal');
+    const closePreviewBtn = document.getElementById('closePreviewBtn');
+    const previewChatBtn = document.getElementById('previewChatBtn');
+    const resetConfirmModal = document.getElementById('resetConfirmModal');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
     const lightboxModal = document.getElementById('lightboxModal');
     const lightboxImg = document.getElementById('lightboxImg');
     const closeLightboxBtn = document.getElementById('closeLightboxBtn');
     const chatMessages = document.getElementById('chatMessages');
     const quickPrompts = document.getElementById('quickPrompts');
     const chatForm = document.getElementById('chatForm');
+    const photoBtn = document.getElementById('photoBtn');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
     const toastStack = document.getElementById('toastStack');
+    let previewPersona = null;
 
     function refreshIcons() {
       if (window.lucide) {
@@ -1319,61 +1362,47 @@
       if (e.target === lightboxModal) lightboxModal.classList.add('hidden');
     });
 
-    async function loadProviders() {
-      providerSelect.disabled = true;
-      checkProvidersBtn.disabled = true;
-      providerSelect.innerHTML = '<option value="">Checking APIs...</option>';
-      try {
-        const res = await fetch('/api/providers');
-        const data = await res.json();
-        const working = (data.providers || []).filter((p) => p.ok);
-        const failed = (data.providers || []).filter((p) => !p.ok);
-
-        providerSelect.innerHTML = '';
-        if (working.length === 0) {
-          const opt = document.createElement('option');
-          opt.value = '';
-          opt.textContent = 'No working API';
-          providerSelect.appendChild(opt);
-          activeProviderId = null;
-          providerDot.classList.add('offline');
-        } else {
-          for (const p of working) {
-            const opt = document.createElement('option');
-            opt.value = p.id;
-            opt.textContent = p.label;
-            providerSelect.appendChild(opt);
-          }
-          activeProviderId = data.activeProviderId || working[0].id;
-          providerSelect.value = activeProviderId;
-          providerDot.classList.remove('offline');
-        }
-
-        providerSelect.title = failed.length
-          ? `Unavailable: ${failed.map((f) => `${f.id} (${f.error})`).join(' | ')}`
-          : 'All configured providers are working';
-      } catch {
-        providerSelect.innerHTML = '<option value="">Check failed</option>';
-        providerDot.classList.add('offline');
-      } finally {
-        providerSelect.disabled = false;
-        checkProvidersBtn.disabled = false;
-      }
-    }
-
-    providerSelect.addEventListener('change', async () => {
-      const selected = providerSelect.value;
-      if (!selected) return;
-      activeProviderId = selected;
-      await fetch('/api/providers/select', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ providerId: selected }),
-      });
-      showToast(`Switched AI provider to ${selected}`);
+    closePreviewBtn.addEventListener('click', () => previewModal.classList.add('hidden'));
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) previewModal.classList.add('hidden');
+    });
+    previewChatBtn.addEventListener('click', () => {
+      if (!previewPersona) return;
+      const target = previewPersona;
+      previewModal.classList.add('hidden');
+      openChat(target);
     });
 
-    checkProvidersBtn.addEventListener('click', loadProviders);
+    function openPreview(persona) {
+      previewPersona = persona;
+      const firstName = String(persona.name || '').trim().split(/\s+/)[0];
+      document.getElementById('previewAvatar').src = persona.avatar_url;
+      document.getElementById('previewName').textContent = `${firstName}, ${persona.age}`;
+      document.getElementById('previewMeta').textContent =
+        `${persona.language_style} • ${persona.coins_per_msg} credits/msg • ${persona.coins_per_image} credits/photo`;
+      document.getElementById('previewTags').innerHTML = (persona.personality_tags || [])
+        .map((t) => `<span class="tag">${t}</span>`)
+        .join('');
+      document.getElementById('previewBio').textContent = persona.bio || 'Ready to chat privately.';
+
+      const wrap = document.getElementById('previewGalleryWrap');
+      const grid = document.getElementById('previewGallery');
+      const gallery = Array.isArray(persona.starter_gallery) ? persona.starter_gallery : [];
+      if (gallery.length > 0) {
+        wrap.classList.remove('hidden');
+        grid.innerHTML = '';
+        for (const item of gallery.slice(0, 3)) {
+          const thumb = document.createElement('div');
+          thumb.className = 'rail-thumb';
+          thumb.innerHTML = `<img src="${item.url}" alt="${item.label || firstName}" />`;
+          thumb.addEventListener('click', () => openLightbox(item.url));
+          grid.appendChild(thumb);
+        }
+      } else {
+        wrap.classList.add('hidden');
+      }
+      previewModal.classList.remove('hidden');
+    }
 
     async function loadWallet() {
       const res = await fetch(`/api/wallet/${USER_ID}`);
@@ -1515,11 +1544,12 @@
     function renderPersonas() {
       const q = searchQuery.trim().toLowerCase();
       const filtered = allPersonas.filter((p) => {
+        if (activeFilter === 'female' && (p.gender || 'female') !== 'female') return false;
+        if (activeFilter === 'male' && p.gender !== 'male') return false;
         if (activeFilter === 'Hinglish' && p.language_style !== 'Hinglish') return false;
         if (activeFilter === 'English' && p.language_style !== 'English') return false;
-        if (activeFilter === 'online' && !p.is_online) return false;
         if (q) {
-          const hay = [p.name, p.language_style, ...(p.personality_tags || [])].join(' ').toLowerCase();
+          const hay = [p.name, p.language_style, p.bio || '', ...(p.personality_tags || [])].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1547,7 +1577,7 @@
               <span class="lang-badge">${p.language_style}</span>
             </div>
             <div class="card-overlay-title">
-              <div class="card-name">${p.name}, ${p.age}</div>
+              <div class="card-name">${String(p.name || '').trim().split(/\s+/)[0]}, ${p.age}</div>
               <div class="card-rate">${p.coins_per_msg} cr / msg</div>
             </div>
           </div>
@@ -1564,7 +1594,11 @@
             </div>
           </div>
         `;
-        card.addEventListener('click', () => openChat(p));
+        card.querySelector('.card-footer .btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openChat(p);
+        });
+        card.addEventListener('click', () => openPreview(p));
         personaGrid.appendChild(card);
       }
 
@@ -1662,13 +1696,17 @@
       const messages = data.messages || [];
 
       if (messages.length === 0) {
-        const welcome = document.createElement('div');
-        welcome.className = 'chat-welcome';
-        welcome.innerHTML = `
-          <h3>Say hi to ${persona.name}</h3>
-          <p>Start a private conversation or tap one of the quick prompts below.</p>
-        `;
-        chatMessages.appendChild(welcome);
+        if (persona.greeting) {
+          appendBubble('assistant', persona.greeting);
+        } else {
+          const welcome = document.createElement('div');
+          welcome.className = 'chat-welcome';
+          welcome.innerHTML = `
+            <h3>Say hi to ${String(persona.name || '').trim().split(/\s+/)[0]}</h3>
+            <p>Start a private conversation or tap one of the quick prompts below.</p>
+          `;
+          chatMessages.appendChild(welcome);
+        }
       } else {
         for (const msg of messages) {
           appendBubble(msg.role, msg.content);
@@ -1679,8 +1717,17 @@
           }
         }
       }
+      photoBtn.title = `Request a photo (${persona.coins_per_image} credits)`;
       chatInput.focus();
     }
+
+    photoBtn.addEventListener('click', () => {
+      if (!activePersona || sendBtn.disabled) return;
+      chatInput.value = activePersona.language_style === 'Hinglish'
+        ? 'Ek cute selfie bhejo na'
+        : 'Send me a cozy selfie';
+      chatForm.requestSubmit();
+    });
 
     function goHome() {
       activePersona = null;
@@ -1691,17 +1738,29 @@
     backBtn.addEventListener('click', goHome);
     brandHomeBtn.addEventListener('click', goHome);
 
-    clearChatBtn.addEventListener('click', async () => {
+    clearChatBtn.addEventListener('click', () => {
       if (!activePersona) return;
+      const firstName = String(activePersona.name || '').trim().split(/\s+/)[0];
+      document.getElementById('resetConfirmText').textContent =
+        `This will clear your chat history and memory with ${firstName}.`;
+      resetConfirmModal.classList.remove('hidden');
+    });
+
+    cancelResetBtn.addEventListener('click', () => resetConfirmModal.classList.add('hidden'));
+    resetConfirmModal.addEventListener('click', (e) => {
+      if (e.target === resetConfirmModal) resetConfirmModal.classList.add('hidden');
+    });
+
+    confirmResetBtn.addEventListener('click', async () => {
+      if (!activePersona) return;
+      resetConfirmModal.classList.add('hidden');
       clearChatBtn.disabled = true;
       try {
         await fetch(`/api/history/${USER_ID}/${activePersona.id}`, { method: 'DELETE' });
-        chatMessages.innerHTML = `
-          <div class="chat-welcome">
-            <h3>Fresh start with ${activePersona.name}</h3>
-            <p>Your previous chat and memory have been cleared.</p>
-          </div>
-        `;
+        chatMessages.innerHTML = '';
+        if (activePersona.greeting) {
+          appendBubble('assistant', activePersona.greeting);
+        }
         showToast('Chat history cleared');
       } finally {
         clearChatBtn.disabled = false;
@@ -1805,7 +1864,6 @@
     });
 
     refreshIcons();
-    loadProviders();
     loadWallet();
     loadPersonas();
     connectEvents();

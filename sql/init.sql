@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS personas (
   face_ref_url TEXT NOT NULL,
   visual_dna TEXT NOT NULL,
   bio TEXT NOT NULL DEFAULT '',
+  gender TEXT NOT NULL DEFAULT 'female',
+  greeting TEXT NOT NULL DEFAULT '',
   system_prompt TEXT NOT NULL,
   starter_gallery JSONB NOT NULL DEFAULT '[]',
   is_online BOOLEAN NOT NULL DEFAULT TRUE,
