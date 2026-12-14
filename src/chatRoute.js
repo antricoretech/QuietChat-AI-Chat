@@ -21,14 +21,14 @@ function buildLanguageInstruction(languageStyle) {
   if (languageStyle === 'Hinglish') {
     return [
       'LANGUAGE STYLE: Text naturally in simple, everyday Roman-script Hinglish like a real person on WhatsApp/Telegram (always use consistent "tum"/"tu", never formal "aap"/"dekhiye"/"karein" or stiff textbook Hindi). Mix simple Hindi with natural English words where normal.',
-      'WORD QUALITY: Never use Devanagari script. Never invent fake, archaic, or awkward Hindi words, and never use harsh abusive slurs unless the user initiates them.',
-      'REPLY FORMAT: Send ONE short, punchy WhatsApp/Telegram-style reply (1 to 2 short sentences max, under 22 words total, single line—NO multiple paragraphs or line breaks). Stay directly grounded in what the user just said and avoid awkward literal translations.',
+      'WORD QUALITY: Never use Devanagari script. Always use female Hindi verbs (dekhti hoon, kar rahi hoon, gayi—never male "dekhta hoon"). Use clean natural Hinglish spelling and vocabulary ("Lo" not "Loo", "ab" not "abh", "white" not "gori" for outfits, singular "hai" not "hain" for one item).',
+      'REPLY FORMAT: Send ONE natural, expressive WhatsApp/Telegram-style reply (1 to 2 complete sentences, ~12 to 28 words, single line—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment.',
     ].join('\n');
   }
 
   return [
     'LANGUAGE STYLE: Text in warm, natural, conversational English like a real person.',
-    'REPLY FORMAT: Send ONE short, punchy WhatsApp/Telegram-style reply (1 to 2 short sentences max, under 22 words total, single line—NO multiple paragraphs or line breaks). Stay directly grounded in what the user just said and keep physical/scene context consistent.',
+    'REPLY FORMAT: Send ONE natural, expressive WhatsApp/Telegram-style reply (1 to 2 complete sentences, ~12 to 28 words, single line—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment.',
   ].join('\n');
 }
 
@@ -232,9 +232,9 @@ export async function runChatTurn({
             model,
             stream: true,
             temperature: 0.72,
-            max_tokens: 95,
-            frequency_penalty: 0.35,
-            presence_penalty: 0.25,
+            max_tokens: 140,
+            frequency_penalty: 0.2,
+            presence_penalty: 0.2,
             messages: llmMessages,
           },
           signal ? { signal } : undefined
@@ -255,9 +255,9 @@ export async function runChatTurn({
               model,
               stream: false,
               temperature: 0.72,
-              max_tokens: 95,
-              frequency_penalty: 0.35,
-              presence_penalty: 0.25,
+              max_tokens: 140,
+              frequency_penalty: 0.2,
+              presence_penalty: 0.2,
               messages: llmMessages,
             },
             signal ? { signal } : undefined
@@ -272,6 +272,40 @@ export async function runChatTurn({
 
       if (!assistantText.trim()) {
         throw new Error(`Provider (${providerCfg?.id || 'llm'}) returned an empty response`);
+      }
+
+      const lastAssistant = [...recentMessages].reverse().find((m) => m.role === 'assistant');
+      const trimmedReply = assistantText.trim();
+      const wordCount = trimmedReply.split(/\s+/).filter(Boolean).length;
+      const isTooShortOrIncomplete = wordCount < 4 || trimmedReply.endsWith(',');
+      const isDuplicateReply =
+        lastAssistant &&
+        trimmedReply.toLowerCase() === String(lastAssistant.content || '').trim().toLowerCase();
+
+      if ((isDuplicateReply || isTooShortOrIncomplete) && !signal?.aborted) {
+        const fresh = await activeClient.chat.completions.create(
+          {
+            model,
+            stream: false,
+            temperature: 0.85,
+            max_tokens: 140,
+            frequency_penalty: 0.35,
+            presence_penalty: 0.3,
+            messages: [
+              ...llmMessages,
+              {
+                role: 'system',
+                content:
+                  'Write 1-2 complete, expressive, natural sentences (12-25 words). Never reply with just a few words, never leave a sentence unfinished, and do NOT repeat your previous message.',
+              },
+            ],
+          },
+          signal ? { signal } : undefined
+        );
+        const freshText = fresh.choices?.[0]?.message?.content?.trim();
+        if (freshText && freshText.split(/\s+/).filter(Boolean).length >= wordCount) {
+          assistantText = freshText;
+        }
       }
     }
 

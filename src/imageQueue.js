@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { Queue, Worker } from 'bullmq';
 import { redis, pubClient, pgPool } from './clients.js';
 import { refundCoins } from './coinWallet.js';
+import { persistGeneratedImage } from './generatedImageStore.js';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -222,7 +223,32 @@ export function createImageWorker() {
     IMAGE_QUEUE_NAME,
     async (job) => {
       const { userId, personaId, prompt } = job.data;
-      const imageUrl = await generateImageForJob(job, worker);
+      const rawImageUrl = await generateImageForJob(job, worker);
+
+      let imageUrl = rawImageUrl;
+      if (rawImageUrl && !rawImageUrl.startsWith('data:')) {
+        try {
+          const { rows: msgRows } = await pgPool.query(
+            'SELECT id FROM chat_messages WHERE image_job_id = $1 LIMIT 1',
+            [String(job.id)]
+          );
+          const saved = await persistGeneratedImage({
+            personaId,
+            userId,
+            messageId: msgRows[0]?.id || null,
+            jobId: String(job.id),
+            imageUrl: rawImageUrl,
+            prompt,
+            model:
+              (process.env.IMAGE_PROVIDER_MODE || '').toLowerCase() === 'pixverse'
+                ? process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0'
+                : process.env.IMAGE_PROVIDER_MODE || 'free_test',
+          });
+          imageUrl = saved.localUrl;
+        } catch (err) {
+          console.warn('[imageQueue] Could not persist generated image locally:', err.message);
+        }
+      }
 
       await pgPool.query(
         `UPDATE chat_messages
