@@ -1,6 +1,17 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { Queue, Worker } from 'bullmq';
 import { redis, pubClient, pgPool } from './clients.js';
 import { refundCoins } from './coinWallet.js';
+
+const execFileAsync = promisify(execFile);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 export const IMAGE_QUEUE_NAME = 'image-gen';
 
@@ -33,9 +44,100 @@ async function callMockEndpoint(payload) {
   return data.imageUrl;
 }
 
+async function resolvePersonaRefImages(personaId, fallbackFaceRefUrl) {
+  const candidates = [];
+  if (personaId) {
+    const { rows } = await pgPool.query(
+      'SELECT avatar_url, face_ref_url, starter_gallery FROM personas WHERE id = $1 LIMIT 1',
+      [personaId]
+    );
+    const p = rows[0];
+    if (p) {
+      if (p.avatar_url) candidates.push(p.avatar_url);
+      if (p.face_ref_url) candidates.push(p.face_ref_url);
+      if (Array.isArray(p.starter_gallery)) {
+        for (const item of p.starter_gallery) {
+          const u = typeof item === 'string' ? item : item?.url;
+          if (u) candidates.push(u);
+        }
+      }
+    }
+  }
+  if (fallbackFaceRefUrl) candidates.push(fallbackFaceRefUrl);
+
+  const resolved = [];
+  const seen = new Set();
+  for (const raw of candidates) {
+    const val = String(raw || '').trim();
+    if (!val || seen.has(val)) continue;
+    seen.add(val);
+
+    if (val.startsWith('/uploads/')) {
+      const absPath = path.join(PUBLIC_DIR, val.replace(/^\/+/, ''));
+      if (fs.existsSync(absPath)) {
+        resolved.push(absPath);
+      }
+    } else if (/^https?:\/\//i.test(val)) {
+      resolved.push(val);
+    }
+    if (resolved.length >= 3) break;
+  }
+  return resolved;
+}
+
+function getPixverseCliBin() {
+  if (process.env.PIXVERSE_CLI_BIN) return process.env.PIXVERSE_CLI_BIN;
+  const managed = path.join(
+    os.homedir(),
+    '.pixverse-agent-plugin/runtime/pixverse-cli/current/node_modules/.bin/pixverse'
+  );
+  return fs.existsSync(managed) ? managed : 'pixverse';
+}
+
+async function generateWithPixverse({ prompt, faceRefUrl, personaId }) {
+  const cliBin = getPixverseCliBin();
+  const model = process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0';
+  const relaxMode = process.env.PIXVERSE_RELAX_MODE !== 'false';
+  const refImages = await resolvePersonaRefImages(personaId, faceRefUrl);
+
+  const finalPrompt =
+    refImages.length > 0 && !/reference photo/i.test(prompt)
+      ? `Exact same woman from the reference photos, preserving her exact face, features, skin tone, and likeness. ${prompt}`
+      : prompt;
+
+  const args = ['create', 'image', '--model', model, '--aspect-ratio', '3:4'];
+  if (relaxMode) args.push('--relax-mode');
+  if (refImages.length > 0) {
+    args.push('--images', ...refImages);
+  }
+  args.push('--prompt', finalPrompt, '--timeout', '180', '--json');
+
+  const { stdout, stderr } = await execFileAsync(cliBin, args, {
+    timeout: 195000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+
+  const output = String(stdout || '').trim();
+  const jsonStart = output.indexOf('{');
+  if (jsonStart === -1) {
+    throw new Error(`PixVerse CLI returned non-JSON output: ${(stderr || output).slice(0, 200)}`);
+  }
+
+  const parsed = JSON.parse(output.slice(jsonStart));
+  const imageUrl = parsed.image_url || parsed.imageUrl || parsed.url;
+  if (!imageUrl) {
+    throw new Error(`PixVerse CLI did not return image_url: ${output.slice(0, 200)}`);
+  }
+  return imageUrl;
+}
+
 async function generateImageForJob(job, worker) {
   const { prompt, faceRefUrl, personaId } = job.data;
   const mode = (process.env.IMAGE_PROVIDER_MODE || 'free_test').toLowerCase();
+
+  if (mode === 'pixverse') {
+    return generateWithPixverse({ prompt, faceRefUrl, personaId });
+  }
 
   if (mode === 'mock') {
     return callMockEndpoint({ prompt, faceRefUrl, personaId });
@@ -144,7 +246,10 @@ export function createImageWorker() {
     },
     {
       connection: redis,
-      concurrency: 12,
+      concurrency:
+        (process.env.IMAGE_PROVIDER_MODE || '').toLowerCase() === 'pixverse'
+          ? Math.min(4, Number(process.env.IMAGE_WORKER_CONCURRENCY || 4))
+          : 12,
       limiter: {
         max: 15,
         duration: 60000,
