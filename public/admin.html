@@ -749,12 +749,17 @@
       });
     }
 
-    async function uploadImageFile(file) {
+    async function uploadImageFile(file, slot = 'image') {
       const dataUrl = await readFileAsDataUrl(file);
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ filename: file.name, dataUrl }),
+        body: JSON.stringify({
+          filename: file.name,
+          dataUrl,
+          personaName: personaName.value.trim() || personaId.value.trim(),
+          slot,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
@@ -787,7 +792,7 @@
       if (!file) return;
       try {
         const oldUrl = avatarUrlInput.value.trim();
-        const url = await uploadImageFile(file);
+        const url = await uploadImageFile(file, 'profile');
         avatarUrlInput.value = url;
         renderAvatarPreview();
         if (oldUrl && oldUrl !== url) await deleteUploadedUrl(oldUrl);
@@ -866,7 +871,7 @@
           if (!file) return;
           try {
             const oldUrl = gallerySlots[i]?.url;
-            const url = await uploadImageFile(file);
+            const url = await uploadImageFile(file, `gallery-${i + 1}`);
             gallerySlots[i] = {
               url,
               label: labelInput.value.trim() || `Gallery Photo ${i + 1}`,

@@ -195,7 +195,7 @@ app.delete('/api/admin/personas/:id', async (req, res) => {
 app.post('/api/admin/upload', async (req, res) => {
   if (!(await requireAdmin(req, res))) return;
   try {
-    const { dataUrl } = req.body || {};
+    const { dataUrl, personaName, slot } = req.body || {};
     const match = /^data:(image\/(png|jpeg|jpg|webp|gif|svg\+xml));base64,(.+)$/i.exec(
       String(dataUrl || '')
     );
@@ -215,6 +215,23 @@ app.post('/api/admin/upload', async (req, res) => {
     const ext = extMap[mime] || 'png';
     const buffer = Buffer.from(match[3], 'base64');
 
+    const slug = String(personaName || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const safeSlot = String(slot || 'image')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '');
+
+    if (slug) {
+      const targetDir = path.join(UPLOADS_DIR, 'personas', slug);
+      await fs.mkdir(targetDir, { recursive: true });
+      const filename = `${slug}-${safeSlot}.${ext}`;
+      await fs.writeFile(path.join(targetDir, filename), buffer);
+      return res.json({ url: `/uploads/personas/${slug}/${filename}` });
+    }
+
     await fs.mkdir(UPLOADS_DIR, { recursive: true });
     const filename = `${crypto.randomUUID()}.${ext}`;
     await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
@@ -232,8 +249,12 @@ app.delete('/api/admin/upload', async (req, res) => {
     if (!url.startsWith('/uploads/')) {
       return res.json({ ok: true, skipped: true });
     }
-    const safeName = path.basename(url);
-    await fs.unlink(path.join(UPLOADS_DIR, safeName)).catch(() => {});
+    const relPath = decodeURIComponent(url.slice('/uploads/'.length));
+    const resolved = path.resolve(UPLOADS_DIR, relPath);
+    if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+      return res.status(400).json({ error: 'Invalid upload path' });
+    }
+    await fs.unlink(resolved).catch(() => {});
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
