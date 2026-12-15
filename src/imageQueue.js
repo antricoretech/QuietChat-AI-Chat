@@ -15,6 +15,12 @@ const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 export const IMAGE_QUEUE_NAME = 'image-gen';
+export const PIXVERSE_MODEL_KEY = 'settings:pixverse_image_model';
+export const PIXVERSE_FREE_MODELS = [
+  { id: 'seedream-4.0', label: 'Seedream 4.0 (Free Relax)' },
+  { id: 'qwen-image', label: 'Qwen-image (Free Relax)' },
+  { id: 'gemini-3.1-flash-lite', label: 'Nano Banana 2 Lite (Free Relax)' },
+];
 
 export const imageQueue = new Queue(IMAGE_QUEUE_NAME, {
   connection: redis,
@@ -81,7 +87,7 @@ async function resolvePersonaRefImages(personaId, fallbackFaceRefUrl) {
     } else if (/^https?:\/\//i.test(val)) {
       resolved.push(val);
     }
-    if (resolved.length >= 3) break;
+    if (resolved.length >= 1) break;
   }
   return resolved;
 }
@@ -95,17 +101,19 @@ function getPixverseCliBin() {
   return fs.existsSync(managed) ? managed : 'pixverse';
 }
 
-async function generateWithPixverse({ prompt, faceRefUrl, personaId }) {
-  const cliBin = getPixverseCliBin();
-  const model = process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0';
-  const relaxMode = process.env.PIXVERSE_RELAX_MODE !== 'false';
-  const refImages = await resolvePersonaRefImages(personaId, faceRefUrl);
+async function getActivePixverseModel() {
+  try {
+    const saved = await redis.get(PIXVERSE_MODEL_KEY);
+    if (saved && PIXVERSE_FREE_MODELS.some((m) => m.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // ignore redis read errors and fall back to env
+  }
+  return process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0';
+}
 
-  const finalPrompt =
-    refImages.length > 0 && !/reference photo/i.test(prompt)
-      ? `Exact same woman from the reference photos, preserving her exact face, features, skin tone, and likeness. ${prompt}`
-      : prompt;
-
+async function runPixverseCli(cliBin, model, refImages, finalPrompt, relaxMode) {
   const args = ['create', 'image', '--model', model, '--aspect-ratio', '3:4'];
   if (relaxMode) args.push('--relax-mode');
   if (refImages.length > 0) {
@@ -121,15 +129,44 @@ async function generateWithPixverse({ prompt, faceRefUrl, personaId }) {
   const output = String(stdout || '').trim();
   const jsonStart = output.indexOf('{');
   if (jsonStart === -1) {
-    throw new Error(`PixVerse CLI returned non-JSON output: ${(stderr || output).slice(0, 200)}`);
+    throw new Error(`PixVerse (${model}) returned non-JSON: ${(stderr || output).slice(0, 200)}`);
   }
 
   const parsed = JSON.parse(output.slice(jsonStart));
   const imageUrl = parsed.image_url || parsed.imageUrl || parsed.url;
   if (!imageUrl) {
-    throw new Error(`PixVerse CLI did not return image_url: ${output.slice(0, 200)}`);
+    throw new Error(`PixVerse (${model}) did not return image_url: ${output.slice(0, 200)}`);
   }
   return imageUrl;
+}
+
+async function generateWithPixverse({ prompt, faceRefUrl, personaId }) {
+  const cliBin = getPixverseCliBin();
+  const primaryModel = await getActivePixverseModel();
+  const relaxMode = process.env.PIXVERSE_RELAX_MODE !== 'false';
+  const refImages = await resolvePersonaRefImages(personaId, faceRefUrl);
+
+  const finalPrompt =
+    refImages.length > 0 && !/reference photo/i.test(prompt)
+      ? `Preserve ONLY the exact face, facial features, skin tone, and hair of the woman in the reference photo. Do NOT copy her clothing, saree, or dupatta from the reference photo; dress her strictly in the new outfit and setting requested: ${prompt}`
+      : prompt;
+
+  const fallbackOrder = [
+    primaryModel,
+    ...PIXVERSE_FREE_MODELS.map((m) => m.id).filter((id) => id !== primaryModel),
+  ];
+
+  let lastErr = null;
+  for (const model of fallbackOrder) {
+    try {
+      const imageUrl = await runPixverseCli(cliBin, model, refImages, finalPrompt, relaxMode);
+      return { imageUrl, modelUsed: model };
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[imageQueue] PixVerse model ${model} failed, trying next fallback:`, err.message);
+    }
+  }
+  throw lastErr || new Error('All PixVerse Relax Mode models failed');
 }
 
 async function generateImageForJob(job, worker) {
@@ -223,7 +260,13 @@ export function createImageWorker() {
     IMAGE_QUEUE_NAME,
     async (job) => {
       const { userId, personaId, prompt } = job.data;
-      const rawImageUrl = await generateImageForJob(job, worker);
+      const genResult = await generateImageForJob(job, worker);
+      const rawImageUrl = typeof genResult === 'string' ? genResult : genResult?.imageUrl;
+      const modelUsed =
+        (typeof genResult === 'object' && genResult?.modelUsed) ||
+        ((process.env.IMAGE_PROVIDER_MODE || '').toLowerCase() === 'pixverse'
+          ? process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0'
+          : process.env.IMAGE_PROVIDER_MODE || 'free_test');
 
       let imageUrl = rawImageUrl;
       if (rawImageUrl && !rawImageUrl.startsWith('data:')) {
@@ -239,10 +282,7 @@ export function createImageWorker() {
             jobId: String(job.id),
             imageUrl: rawImageUrl,
             prompt,
-            model:
-              (process.env.IMAGE_PROVIDER_MODE || '').toLowerCase() === 'pixverse'
-                ? process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0'
-                : process.env.IMAGE_PROVIDER_MODE || 'free_test',
+            model: modelUsed,
           });
           imageUrl = saved.localUrl;
         } catch (err) {

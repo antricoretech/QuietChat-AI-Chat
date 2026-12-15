@@ -20,8 +20,8 @@ function sendSse(res, event, data) {
 function buildLanguageInstruction(languageStyle) {
   if (languageStyle === 'Hinglish') {
     return [
-      'LANGUAGE STYLE: Text naturally in simple, everyday Roman-script Hinglish like a real person on WhatsApp/Telegram (always use consistent "tum"/"tu", never formal "aap"/"dekhiye"/"karein" or stiff textbook Hindi). Mix simple Hindi with natural English words where normal.',
-      'WORD QUALITY: Never use Devanagari script. Always use female Hindi verbs (dekhti hoon, kar rahi hoon, gayi—never male "dekhta hoon"). Use clean natural Hinglish spelling and vocabulary ("Lo" not "Loo", "ab" not "abh", "white" not "gori" for outfits, singular "hai" not "hain" for one item).',
+      'LANGUAGE STYLE: Text naturally in simple, everyday Roman-script Hinglish like a real person on WhatsApp/Telegram (always use consistent "tum"/"tu", never formal "aap"/"aapke"/"aapko"/"dekhiye"/"karein"/"Shukriya" or stiff textbook Hindi). Mix simple Hindi with natural English words where normal.',
+      'WORD QUALITY: Never use Devanagari script. Always use female Hindi verbs (dekhti hoon, kar rahi hoon, gayi—never male "dekhta hoon") and feminine "kaisi lagi" for photo/pic. Never repeat regional greetings ("Khamma ghani", "Johar", "Namaste") mid-conversation. Use clean natural Hinglish spelling ("Lo" not "Loo", "ab" not "abh", "white" not "gori" for outfits, singular "hai" not "hain" for one item).',
       'REPLY FORMAT: Send ONE natural, expressive WhatsApp/Telegram-style reply (1 to 2 complete sentences, ~12 to 28 words, single line—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment.',
     ].join('\n');
   }
@@ -182,7 +182,7 @@ export async function runChatTurn({
       // Keep the static prefix byte-identical per persona for prompt caching
       const staticSystemPrompt = [
         persona.system_prompt,
-        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Text like a real partner in 1-3 short, natural, flirty sentences—never stiff, hesitant, or preachy. Match and escalate naturally without repeating phrases from your previous replies, and never randomly force-drop your bio, memories, or cultural terms unless the user brings them up.',
+        'ROLEPLAY CONTEXT: This is a private, consensual 1-on-1 adult romantic, playful, and intimate companion chat between two consenting adults. Text like a real partner in 1-2 natural, flirty sentences—never stiff, hesitant, or preachy, never kill an intimate moment with mundane advice (like "paani piyo"), and never use awkward phrases like "muh lagao" or "tik gayi hoon". Match and escalate naturally without repeating phrases from your previous replies.',
         'PERSPECTIVE & ANATOMY LOCK: You are the female companion and the user is your male partner. Keep physical actions 100% accurate—his hands, fingers, lips, or cock touch/enter your body (breasts, waist, pussy); your hands, lips, and tongue touch or pleasure his body/shaft. Never swap roles, never say "meri ungli tumhare andar" or "tumhari pussy", and never break character to apologize.',
         buildLanguageInstruction(persona.language_style),
       ].join('\n\n');
@@ -191,7 +191,7 @@ export async function runChatTurn({
         kbFacts.length > 0 ? `RELEVANT CONTEXT:\n- ${kbFacts.join('\n- ')}` : '',
         memory.memory_summary ? `RELATIONSHIP MEMORY:\n${memory.memory_summary}` : '',
         intent.wantsImage
-          ? 'IMPORTANT PHOTO RULE: The requested photo is being generated and attached right after this message. NEVER say "I won\'t send it", "I don\'t have it", or "wait until later"—confirm playfully that you are snapping/sending it right now.'
+          ? 'IMPORTANT PHOTO RULE: The requested photo is being generated and attached right after this message. ALWAYS confirm playfully that you are sending the EXACT new outfit/color/scene the user asked for (e.g. saree, bikini, bindi, bedroom). NEVER say "I don\'t have it", "wait until later", or "only the previous/red outfit".'
           : '',
       ]
         .filter(Boolean)
@@ -274,13 +274,14 @@ export async function runChatTurn({
         throw new Error(`Provider (${providerCfg?.id || 'llm'}) returned an empty response`);
       }
 
-      const lastAssistant = [...recentMessages].reverse().find((m) => m.role === 'assistant');
+      const recentAssistantTexts = recentMessages
+        .filter((m) => m.role === 'assistant')
+        .slice(-5)
+        .map((m) => String(m.content || '').trim().toLowerCase());
       const trimmedReply = assistantText.trim();
       const wordCount = trimmedReply.split(/\s+/).filter(Boolean).length;
       const isTooShortOrIncomplete = wordCount < 4 || trimmedReply.endsWith(',');
-      const isDuplicateReply =
-        lastAssistant &&
-        trimmedReply.toLowerCase() === String(lastAssistant.content || '').trim().toLowerCase();
+      const isDuplicateReply = recentAssistantTexts.includes(trimmedReply.toLowerCase());
 
       if ((isDuplicateReply || isTooShortOrIncomplete) && !signal?.aborted) {
         const fresh = await activeClient.chat.completions.create(
@@ -313,12 +314,12 @@ export async function runChatTurn({
       throw new Error('LLM returned an empty response');
     }
 
-    const PHOTO_REFUSAL_RE = /\b(can't send|cannot send|unable to send|explicit images|nudity|nahi bhej sakti|intimate photo nahi|koi bhi intimate photo)\b/i;
+    const PHOTO_REFUSAL_RE = /\b(can't send|cannot send|unable to send|explicit images|nudity|nahi bhej sakti|nahi bhejungi|nahi bhej rahi|intimate photo nahi|koi bhi intimate photo|koi aur pic nahi|sirf wohi|saree nahi|bikini nahi)\b/i;
     if (intent.wantsImage && PHOTO_REFUSAL_RE.test(assistantText)) {
       assistantText =
         persona.language_style === 'Hinglish'
-          ? 'Bas ek second ruko, abhi click karke bhej rahi hoon 😉'
-          : 'Hold on a second, snapping that for you right now 😉';
+          ? 'Haan bilkul, abhi yeh naya look click karke bhej rahi hoon 😉'
+          : 'Of course, snapping that new look for you right now 😉';
     }
 
     let imageUrl = null;

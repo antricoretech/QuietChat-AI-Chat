@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upsertPersona } from '../src/personaStore.js';
@@ -57,26 +58,66 @@ async function main() {
   for (let i = 0; i < items.length; i += 1) {
     const p = items[i];
     const fullName = [p.name, p.surname].filter(Boolean).join(' ').trim();
+    const firstName = String(p.name || fullName).split(/\s+/)[0] || fullName;
+    const slug = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     const accent = ACCENTS[i % ACCENTS.length];
-    const avatarUrl = makeAvatarSvg(fullName, accent);
     const languageStyle = p.language === 'English' ? 'English' : 'Hinglish';
+    const personalityTags = Array.isArray(p.personality) ? p.personality : [];
+
+    const findLocalFile = (prefix) => {
+      for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+        const rel = `/uploads/personas/${slug}/${prefix}.${ext}`;
+        if (existsSync(path.resolve(__dirname, '../public', rel.slice(1)))) {
+          return rel;
+        }
+      }
+      return null;
+    };
+
+    const detectedProfile = findLocalFile(`${slug}-profile`);
+    const avatarUrl =
+      (p.avatar_url && !String(p.avatar_url).startsWith('data:') ? p.avatar_url : null) ||
+      detectedProfile ||
+      makeAvatarSvg(fullName, accent);
+    const faceRefUrl =
+      (p.face_ref_url && !String(p.face_ref_url).startsWith('data:') ? p.face_ref_url : null) ||
+      avatarUrl;
+
+    let starterGallery = Array.isArray(p.starter_gallery) && p.starter_gallery.length > 0
+      ? p.starter_gallery
+      : [];
+    if (starterGallery.length === 0) {
+      const baseTags = personalityTags.map((t) => String(t).toLowerCase());
+      const tags = [...new Set([...baseTags, 'selfie', 'photo', 'pic'])];
+      for (let gIdx = 1; gIdx <= 12; gIdx += 1) {
+        const galUrl = findLocalFile(`${slug}-gallery-${gIdx}`);
+        if (galUrl) {
+          starterGallery.push({
+            url: galUrl,
+            tags,
+            label: `${firstName} • Photo ${gIdx}`,
+            summary: `${firstName} portrait ${gIdx}`,
+          });
+        }
+      }
+    }
 
     await upsertPersona({
       id: p.id,
       name: fullName,
       age: Number(p.age) >= 18 ? Number(p.age) : 24,
       language_style: languageStyle,
-      personality_tags: Array.isArray(p.personality) ? p.personality : [],
+      personality_tags: personalityTags,
       coins_per_msg: 2,
       coins_per_image: 15,
       avatar_url: avatarUrl,
-      face_ref_url: avatarUrl,
+      face_ref_url: faceRefUrl,
       visual_dna: p.appearance || p.bio || fullName,
       bio: p.bio || '',
       gender: p.gender || 'female',
       greeting: p.greeting || '',
       system_prompt: p.prompt || `You are ${fullName}.`,
-      starter_gallery: [],
+      starter_gallery: starterGallery,
       is_online: true,
       is_active: p.is_active !== false,
       sort_order: i + 1,

@@ -520,6 +520,7 @@
     </a>
 
     <div class="header-right">
+      <select id="pixverseModelSelect" title="PixVerse Free Relax Model" style="background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:0.38rem 0.75rem;font-size:0.78rem;outline:none;cursor:pointer;"></select>
       <span id="adminEmailBadge" style="font-size:0.8rem;color:var(--text-soft);"></span>
       <button class="btn btn-ghost" id="lockAdminBtn" type="button" title="Sign Out">
         <i data-lucide="log-out" style="width:14px;height:14px;"></i>
@@ -898,7 +899,46 @@
 
         galleryGrid.appendChild(slot);
       }
-      refreshIcons();
+      const pixverseModelSelect = document.getElementById('pixverseModelSelect');
+    async function loadImageModels() {
+      try {
+        const res = await fetch('/api/admin/image-model', {
+          headers: getAdminHeaders(),
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        pixverseModelSelect.innerHTML = '';
+        for (const m of data.models || []) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.label;
+          opt.style.background = '#14151a';
+          if (m.id === data.activeModel) opt.selected = true;
+          pixverseModelSelect.appendChild(opt);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    pixverseModelSelect.addEventListener('change', async () => {
+      try {
+        const res = await fetch('/api/admin/image-model', {
+          method: 'POST',
+          headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ modelId: pixverseModelSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to switch image model');
+        showToast(`Image model set to ${data.activeModel}`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    refreshIcons();
     }
 
     function populateEditor(p = null) {
@@ -999,6 +1039,7 @@
         adminEmailBadge.textContent = data.admin?.email || '';
         adminGate.classList.add('hidden');
         await loadPersonas();
+        await loadImageModels();
       } catch {
         adminGate.classList.remove('hidden');
       }
@@ -1031,6 +1072,7 @@
         adminPasswordInput.value = '';
         adminGate.classList.add('hidden');
         await loadPersonas();
+        await loadImageModels();
       } catch (err) {
         gateError.textContent = err.message || 'Sign in failed.';
       } finally {
@@ -1114,6 +1156,45 @@
         showToast('Persona deleted');
       } catch (err) {
         showToast(`Delete error: ${err.message}`);
+      }
+    });
+
+    const pixverseModelSelect = document.getElementById('pixverseModelSelect');
+    async function loadImageModels() {
+      try {
+        const res = await fetch('/api/admin/image-model', {
+          headers: getAdminHeaders(),
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        pixverseModelSelect.innerHTML = '';
+        for (const m of data.models || []) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.label;
+          opt.style.background = '#14151a';
+          if (m.id === data.activeModel) opt.selected = true;
+          pixverseModelSelect.appendChild(opt);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    pixverseModelSelect.addEventListener('change', async () => {
+      try {
+        const res = await fetch('/api/admin/image-model', {
+          method: 'POST',
+          headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ modelId: pixverseModelSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to switch image model');
+        showToast(`Image model set to ${data.activeModel}`);
+      } catch (err) {
+        showToast(err.message);
       }
     });
 

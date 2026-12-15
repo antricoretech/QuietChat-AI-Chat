@@ -14,6 +14,7 @@ import {
 import { getOrCreateWallet, topupCoins } from './coinWallet.js';
 import { handleChatStream } from './chatRoute.js';
 import { checkAllProviders, setActiveProvider } from './providerRegistry.js';
+import { PIXVERSE_FREE_MODELS, PIXVERSE_MODEL_KEY } from './imageQueue.js';
 import { startTelegramBot, stopTelegramBot } from './telegramBot.js';
 import { initPresence, stopPresence, applyPresence } from './presenceManager.js';
 import {
@@ -257,6 +258,34 @@ app.delete('/api/admin/upload', async (req, res) => {
     }
     await fs.unlink(resolved).catch(() => {});
     res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/image-model', async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  try {
+    const saved = await redis.get(PIXVERSE_MODEL_KEY);
+    const activeModel =
+      saved && PIXVERSE_FREE_MODELS.some((m) => m.id === saved)
+        ? saved
+        : process.env.PIXVERSE_IMAGE_MODEL || 'seedream-4.0';
+    res.json({ activeModel, models: PIXVERSE_FREE_MODELS });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/image-model', async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  try {
+    const modelId = String(req.body?.modelId || '').trim();
+    if (!PIXVERSE_FREE_MODELS.some((m) => m.id === modelId)) {
+      return res.status(400).json({ error: 'Unsupported PixVerse free Relax model' });
+    }
+    await redis.set(PIXVERSE_MODEL_KEY, modelId);
+    res.json({ ok: true, activeModel: modelId });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
